@@ -1,4 +1,4 @@
-!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Descarga las miniaturas de Scryfall listadas en imagenes.txt
 (una línea por carta: id<TAB>url) y las empaqueta en dist_img/imagenes.zip.
