@@ -34,10 +34,10 @@ jobs:
             --notes-file dist/manifest.json \
             --latest
 
-      - name: Conservar solo las 7 releases más recientes
+      - name: Conservar solo las 7 releases de datos más recientes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release list --limit 100 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .[7:] | .[].tagName' |
+            --jq '[.[] | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | reverse | .[7:] | .[].tagName' |
           while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
