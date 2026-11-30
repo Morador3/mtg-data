@@ -1847,3 +1847,11 @@ b9e35567-05df-4a3f-8c29-d8327abc2e8d	https://cards.scryfall.io/small/front/b/9/b
 a34ef351-2864-42f6-8943-75bb6fffc9f7	https://cards.scryfall.io/small/front/a/3/a34ef351-2864-42f6-8943-75bb6fffc9f7.jpg?1783946296
 11f87b5c-78b4-443c-ad92-f37bb62d0bbe	https://cards.scryfall.io/small/front/1/1/11f87b5c-78b4-443c-ad92-f37bb62d0bbe.jpg?1783946295
 54db7822-ebed-4c7c-8ede-469d72fd694a	https://cards.scryfall.io/small/front/5/4/54db7822-ebed-4c7c-8ede-469d72fd694a.jpg?1783946295
+1d13dbd6-6c6e-4120-a05a-e77f1e863b35	https://cards.scryfall.io/small/front/1/d/1d13dbd6-6c6e-4120-a05a-e77f1e863b35.jpg?1783945363
+7f1afb39-ad5e-4477-b1e5-618c7347ee65	https://cards.scryfall.io/small/front/7/f/7f1afb39-ad5e-4477-b1e5-618c7347ee65.jpg?1783036324
+3ddcb7af-1f99-427f-971d-dd16b42d1914	https://cards.scryfall.io/small/front/3/d/3ddcb7af-1f99-427f-971d-dd16b42d1914.jpg?1783945367
+1abb3ffc-9471-42c7-a1f4-66b6a8f9672c	https://cards.scryfall.io/small/front/1/a/1abb3ffc-9471-42c7-a1f4-66b6a8f9672c.jpg?1783945362
+77002ba7-e3d3-4d67-a38d-60704131adf3	https://cards.scryfall.io/small/front/7/7/77002ba7-e3d3-4d67-a38d-60704131adf3.jpg?1783036318
+0a8bfc4f-ba82-462a-a5e6-5717de69414b	https://cards.scryfall.io/small/front/0/a/0a8bfc4f-ba82-462a-a5e6-5717de69414b.jpg?1783945367
+20dc7c2e-d880-4aa7-888c-50665bc12518	https://cards.scryfall.io/small/front/2/0/20dc7c2e-d880-4aa7-888c-50665bc12518.jpg?1782988896
+f768de9b-3d31-468d-876d-2cb7c5c601a3	https://cards.scryfall.io/small/front/f/7/f768de9b-3d31-468d-876d-2cb7c5c601a3.jpg?1783941044
