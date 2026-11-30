@@ -120,8 +120,11 @@ def count_objects(path):
 def fetch_bulk():
     index = get_json("https://api.scryfall.com/bulk-data")
     by_type = {b["type"]: b for b in index["data"]}
+    # Etiquetas de Tagger completas (arte y función), si Scryfall las publica como bulk
+    extra = [t for t in by_type if "tag" in t and t not in BULK_TYPES]
+    print("Tipos de bulk disponibles:", sorted(by_type))
     entries = []
-    for t in BULK_TYPES:
+    for t in BULK_TYPES + extra:
         if t not in by_type:
             sys.exit(f"ERROR: Scryfall no publica el tipo de bulk '{t}'")
         b = by_type[t]
