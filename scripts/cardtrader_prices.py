@@ -123,7 +123,9 @@ def main():
                     if props.get("mtg_language") == "es":
                         st["es"].append(amount)
             med = sorted(st["normal"])
+            fmed = sorted(st["foil"])
             raw_stats[bid] = {"listings": st["n"],
+                              "median_foil_eur": round((fmed[len(fmed)//2] if len(fmed) % 2 else (fmed[len(fmed)//2-1] + fmed[len(fmed)//2]) / 2), 2) if fmed else None,
                               "min_eur": min(st["normal"]) if st["normal"] else None,
                               "min_eur_es": min(st["es"]) if st["es"] else None,
                               "min_foil_eur": min(st["foil"]) if st["foil"] else None,
