@@ -1,0 +1,111 @@
+# set_scryfall<TAB>nombre del set (generado por Claude)
+10e	Tenth Edition
+2xm	Double Masters
+6ed	Classic Sixth Edition
+7ed	Seventh Edition
+acr	Assassin's Creed
+afr	Adventures in the Forgotten Realms
+akh	Amonkhet
+ath	Anthologies
+bfz	Battle for Zendikar
+blb	Bloomburrow
+bro	The Brothers' War
+c13	Commander 2013
+c16	Commander 2016
+c17	Commander 2017
+c19	Commander 2019
+chk	Champions of Kamigawa
+clb	Commander Legends: Battle for Baldur's Gate
+cm2	Commander Anthology Volume II
+cma	Commander Anthology
+cmd	Commander 2011
+cmm	Commander Masters
+cmr	Commander Legends
+cst	Coldsnap Theme Decks
+dd1	Duel Decks: Elves vs. Goblins
+ddc	Duel Decks: Divine vs. Demonic
+ddi	Duel Decks: Venser vs. Koth
+ddp	Duel Decks: Zendikar vs. Eldrazi
+ddt	Duel Decks: Merfolk vs. Goblins
+ddu	Duel Decks: Elves vs. Inventors
+dft	Aetherdrift
+dmu	Dominaria United
+dsk	Duskmourn: House of Horror
+dvd	Duel Decks Anthology: Divine vs. Demonic
+ecl	Lorwyn Eclipsed
+eoe	Edge of Eternities
+evg	Duel Decks Anthology: Elves vs. Goblins
+fdn	Foundations
+fic	Final Fantasy Commander
+fin	Final Fantasy
+fra	Reality Fracture
+hob	The Hobbit
+hou	Hour of Devastation
+ice	Ice Age
+j14	Judge Gift Cards 2014
+j22	Jumpstart 2022
+lci	The Lost Caverns of Ixalan
+lrw	Lorwyn
+ltr	The Lord of the Rings: Tales of Middle-earth
+m12	Magic 2012
+mb2	Mystery Booster 2
+mbs	Mirrodin Besieged
+mdd	Marvel: Darkhold Destiny
+mh1	Modern Horizons
+mh3	Modern Horizons 3
+mid	Innistrad: Midnight Hunt
+mir	Mirage
+mkm	Murders at Karlov Manor
+mom	March of the Machine
+msh	Marvel Super Heroes
+neo	Kamigawa: Neon Dynasty
+ogw	Oath of the Gatewatch
+olep	Oversized League Prizes
+one	Phyrexia: All Will Be One
+otj	Outlaws of Thunder Junction
+p23	Judge Gift Cards 2023
+pal01	Arena League 2001
+pal03	Arena League 2003
+pal99	Arena League 1999
+parl	Arena League 1996
+pc2	Planechase 2012
+pca	Planechase Anthology
+pf19	MagicFest 2019
+pgpx	Grand Prix Promos
+pip	Fallout
+pl24	Year of the Dragon 2024
+pl25	Year of the Snake 2025
+pl26	Year of the Horse 2026
+plg25	Love Your LGS 2025
+plst	The List
+psal	Salvat 2005
+pss2	XLN Standard Showdown
+pss3	M19 Standard Showdown
+pss4	MKM Standard Showdown
+rex	Jurassic World Collection
+roe	Rise of the Eldrazi
+s99	Starter 1999
+sld	Secret Lair Drop
+slp	Secret Lair Promo
+slz	The Zeta Set
+snc	Streets of New Capenna
+som	Scars of Mirrodin
+sos	Secrets of Strixhaven
+spm	Marvel's Spider-Man
+tdm	Tarkir: Dragonstorm
+thb	Theros Beyond Death
+tla	Avatar: The Last Airbender
+tmt	Teenage Mutant Ninja Turtles
+trk	Star Trek
+ugl	Unglued
+und	Unsanctioned
+unf	Unfinity
+unh	Unhinged
+usg	Urza's Saga
+ust	Unstable
+vow	Innistrad: Crimson Vow
+war	War of the Spark
+wc00	World Championship Decks 2000
+woe	Wilds of Eldraine
+zen	Zendikar
+znr	Zendikar Rising
