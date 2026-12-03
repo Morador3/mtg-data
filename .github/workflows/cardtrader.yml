@@ -1,0 +1,38 @@
+name: Precios de CardTrader
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # cada día a las 06:00 UTC
+  workflow_dispatch:
+  push:
+    paths:
+      - cardtrader_ids.txt
+
+permissions:
+  contents: write
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar precios
+        env:
+          CARDTRADER_TOKEN: ${{ secrets.CARDTRADER_TOKEN }}
+        run: python scripts/cardtrader_prices.py
+
+      - name: Publicar en la release "precios-cardtrader"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete precios-cardtrader --yes --cleanup-tag || true
+          gh release create precios-cardtrader dist_ct/* \
+            --title "Precios de CardTrader" \
+            --notes "Precio mínimo publicado en CardTrader para las cartas de cardtrader_ids.txt" \
+            --latest=false
