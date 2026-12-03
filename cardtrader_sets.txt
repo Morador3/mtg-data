@@ -109,3 +109,352 @@ wc00	World Championship Decks 2000
 woe	Wilds of Eldraine
 zen	Zendikar
 znr	Zendikar Rising
+2ed	Unlimited Edition
+2x2	Double Masters 2022
+30a	30th Anniversary Edition
+3ed	Revised Edition
+40k	Warhammer 40,000 Commander
+4bb	Fourth Edition Foreign Black Border
+4ed	Fourth Edition
+5dn	Fifth Dawn
+5ed	Fifth Edition
+8ed	Eighth Edition
+9ed	Ninth Edition
+a25	Masters 25
+afc	Forgotten Realms Commander
+ala	Shards of Alara
+all	Alliances
+apc	Apocalypse
+arb	Alara Reborn
+arc	Archenemy
+arn	Arabian Nights
+avr	Avacyn Restored
+bbd	Battlebond
+bchr	Chronicles Foreign Black Border
+blc	Bloomburrow Commander
+bng	Born of the Gods
+brb	Battle Royale Box Set
+brc	The Brothers' War Commander
+btd	Beatdown Box Set
+c14	Commander 2014
+c15	Commander 2015
+c18	Commander 2018
+c20	Commander 2020
+c21	Commander 2021
+cc2	Commander Collection: Black
+ced	Collectors' Edition
+cei	Intl. Collectors' Edition
+chr	Chronicles
+clu	Ravnica: Clue Edition
+cmb1	Mystery Booster Playtest Cards 2019
+cmb2	Mystery Booster Playtest Cards 2021
+cn2	Conspiracy: Take the Crown
+cns	Conspiracy
+con	Conflux
+csp	Coldsnap
+dbl	Innistrad: Double Feature
+dci	DCI Promos
+ddd	Duel Decks: Garruk vs. Liliana
+dde	Duel Decks: Phyrexia vs. the Coalition
+ddg	Duel Decks: Knights vs. Dragons
+ddh	Duel Decks: Ajani vs. Nicol Bolas
+ddj	Duel Decks: Izzet vs. Golgari
+ddk	Duel Decks: Sorin vs. Tibalt
+ddm	Duel Decks: Jace vs. Vraska
+ddn	Duel Decks: Speed vs. Cunning
+ddq	Duel Decks: Blessed vs. Cursed
+ddr	Duel Decks: Nissa vs. Ob Nixilis
+dgm	Dragon's Maze
+dis	Dissension
+dka	Dark Ascension
+dmc	Dominaria United Commander
+dmr	Dominaria Remastered
+dom	Dominaria
+dpa	Duels of the Planeswalkers
+drb	From the Vault: Dragons
+drc	Aetherdrift Commander
+drk	The Dark
+dsc	Duskmourn: House of Horror Commander
+dst	Darksteel
+dtk	Dragons of Tarkir
+e01	Archenemy: Nicol Bolas
+ecc	Lorwyn Eclipsed Commander
+eld	Throne of Eldraine
+ema	Eternal Masters
+emn	Eldritch Moon
+eoc	Edge of Eternities Commander
+eve	Eventide
+exo	Exodus
+f01	Friday Night Magic 2001
+f03	Friday Night Magic 2003
+f04	Friday Night Magic 2004
+f10	Friday Night Magic 2010
+fbb	Foreign Black Border
+fca	Final Fantasy: Through the Ages
+fdc	Foundations Commander
+frf	Fate Reforged
+fut	Future Sight
+gk1	GRN Guild Kit
+gk2	RNA Guild Kit
+gn2	Game Night 2019
+gn3	Game Night: Free-for-All
+gnt	Game Night
+grn	Guilds of Ravnica
+gtc	Gatecrash
+gvl	Duel Decks Anthology: Garruk vs. Liliana
+h09	Premium Deck Series: Slivers
+h1r	Modern Horizons 1 Timeshifts
+hml	Homelands
+hop	Planechase
+ima	Iconic Masters
+inr	Innistrad Remastered
+inv	Invasion
+isd	Innistrad
+itp	Introductory Two-Player Set
+j25	Foundations Jumpstart
+jmp	Jumpstart
+jou	Journey into Nyx
+jud	Judgment
+khm	Kaldheim
+ktk	Khans of Tarkir
+lcc	The Lost Caverns of Ixalan Commander
+lea	Limited Edition Alpha
+leb	Limited Edition Beta
+leg	Legends
+lgn	Legions
+m10	Magic 2010
+m11	Magic 2011
+m13	Magic 2013
+m14	Magic 2014
+m15	Magic 2015
+m19	Core Set 2019
+m20	Core Set 2020
+m21	Core Set 2021
+m3c	Modern Horizons 3 Commander
+mbc	Mystery Booster Commander Edition
+md1	Modern Event Deck 2014
+mgb	Multiverse Gift Box
+mh2	Modern Horizons 2
+mic	Midnight Hunt Commander
+mkc	Murders at Karlov Manor Commander
+mm2	Modern Masters 2015
+mm3	Modern Masters 2017
+mma	Modern Masters
+mmq	Mercadian Masques
+moc	March of the Machine Commander
+mor	Morningtide
+mrd	Mirrodin
+msc	Marvel Super Heroes Commander
+mul	Multiverse Legends
+ncc	New Capenna Commander
+nec	Neon Dynasty Commander
+nem	Nemesis
+nph	New Phyrexia
+oc13	Commander 2013 Oversized
+oc15	Commander 2015 Oversized
+ocm1	Commander's Arsenal Oversized
+ody	Odyssey
+omic	Midnight Hunt Commander Display Commanders
+ons	Onslaught
+ori	Magic Origins
+otc	Outlaws of Thunder Junction Commander
+p11	Magic Player Rewards 2011
+pafr	Adventures in the Forgotten Realms Promos
+pakh	Amonkhet Promos
+pbro	The Brothers' War Promos
+pcmd	Commander 2011 Launch Party
+pcmp	Champs and States
+pcy	Prophecy
+pd3	Premium Deck Series: Graveborn
+pdft	Aetherdrift Promos
+pdka	Dark Ascension Promos
+pdmu	Dominaria United Promos
+pdom	Dominaria Promos
+pdsk	Duskmourn: House of Horror Promos
+pdtk	Dragons of Tarkir Promos
+pecl	Lorwyn Eclipsed Promos
+peld	Throne of Eldraine Promos
+pemn	Eldritch Moon Promos
+pfdn	Foundations Promos
+pfut	Future Sight Promos
+pgrn	Guilds of Ravnica Promos
+ph17	2017 Heroes of the Realm
+phou	Hour of Devastation Promos
+pisd	Innistrad Promos
+pj21	Judge Gift Cards 2021
+pjsc	Japan Standard Cup
+pkhm	Kaldheim Promos
+pktk	Khans of Tarkir Promos
+plc	Planar Chaos
+pls	Planeshift
+pm19	Core Set 2019 Promos
+pm20	Core Set 2020 Promos
+pm21	Core Set 2021 Promos
+pmbs	Mirrodin Besieged Promos
+pmh1	Modern Horizons Promos
+pmh2	Modern Horizons 2 Promos
+pmh3	Modern Horizons 3 Promos
+pmid	Innistrad: Midnight Hunt Promos
+pmom	March of the Machine Promos
+pnem	Nemesis Promos
+pone	Phyrexia: All Will Be One Promos
+por	Portal
+pr2	Magic Player Rewards 2002
+prtr	Return to Ravnica Promos
+ps11	Salvat 2011
+ps19	San Diego Comic-Con 2019
+psoi	Shadows over Innistrad Promos
+psos	Secrets of Strixhaven Promos
+ptbro	The Brothers' War Southeast Asia Tokens
+ptdm	Tarkir: Dragonstorm Promos
+ptdmu	Dominaria United Southeast Asia Tokens
+pthb	Theros Beyond Death Promos
+puma	Ultimate Box Topper
+pvow	Innistrad: Crimson Vow Promos
+pw24	Wizards Play Network 2024
+pwar	War of the Spark Promos
+rav	Ravnica: City of Guilds
+ren	Renaissance
+rna	Ravnica Allegiance
+rqs	Rivals Quick Start Set
+rtr	Return to Ravnica
+rvr	Ravnica Remastered
+scd	Starter Commander Decks
+scg	Scourge
+slc	Secret Lair Countdown
+soc	Secrets of Strixhaven Commander
+soi	Shadows over Innistrad
+spg	Special Guests
+sth	Stronghold
+stx	Strixhaven: School of Mages
+sum	Summer Magic / Edgar
+t10e	Tenth Edition Tokens
+t2x2	Double Masters 2022 Tokens
+t2xm	Double Masters Tokens
+tacr	Assassin's Creed Tokens
+tafc	Forgotten Realms Commander Tokens
+tafr	Adventures in the Forgotten Realms Tokens
+takh	Amonkhet Tokens
+tala	Shards of Alara Tokens
+tarb	Alara Reborn Tokens
+tavr	Avacyn Restored Tokens
+tbbd	Battlebond Tokens
+tblc	Bloomburrow Commander Tokens
+tbng	Born of the Gods Tokens
+tbro	The Brothers' War Tokens
+tc14	Commander 2014 Tokens
+tc15	Commander 2015 Tokens
+tc16	Commander 2016 Tokens
+tc17	Commander 2017 Tokens
+tc18	Commander 2018 Tokens
+tc19	Commander 2019 Tokens
+tc20	Commander 2020 Tokens
+tc21	Commander 2021 Tokens
+tclb	Battle for Baldur's Gate Tokens
+tcm2	Commander Anthology Volume II Tokens
+tcma	Commander Anthology Tokens
+tcmm	Commander Masters Tokens
+tcmr	Commander Legends Tokens
+tcn2	Conspiracy: Take the Crown Tokens
+tcns	Conspiracy Tokens
+tdc	Tarkir: Dragonstorm Commander
+tdft	Aetherdrift Tokens
+tdmc	Dominaria United Commander Tokens
+tdmr	Dominaria Remastered Tokens
+tdmu	Dominaria United Tokens
+tdom	Dominaria Tokens
+tdrc	Aetherdrift Commander Tokens
+tdsc	Duskmourn Commander Tokens
+tdtk	Dragons of Tarkir Tokens
+tecc	Lorwyn Eclipsed Commander Tokens
+tecl	Lorwyn Eclipsed Tokens
+tema	Eternal Masters Tokens
+temn	Eldritch Moon Tokens
+teoc	Edge of Eternities Commander Tokens
+tfdc	Foundations Commander Tokens
+tfdn	Foundations Tokens
+tfic	Final Fantasy Commander Tokens
+tfrc	Reality Fracture Commander Tokens
+tgn3	Game Night: Free-for-All Tokens
+thou	Hour of Devastation Tokens
+ths	Theros
+tinr	Innistrad Remastered Tokens
+tisd	Innistrad Tokens
+tjou	Journey into Nyx Tokens
+tkhm	Kaldheim Tokens
+tktk	Khans of Tarkir Tokens
+tlcc	The Lost Caverns of Ixalan Commander Tokens
+tlrw	Lorwyn Tokens
+tm10	Magic 2010 Tokens
+tm11	Magic 2011 Tokens
+tm12	Magic 2012 Tokens
+tm13	Magic 2013 Tokens
+tm14	Magic 2014 Tokens
+tm15	Magic 2015 Tokens
+tm19	Core Set 2019 Tokens
+tm20	Core Set 2020 Tokens
+tm21	Core Set 2021 Tokens
+tm3c	Modern Horizons 3 Commander Tokens
+tmbs	Mirrodin Besieged Tokens
+tmc	Teenage Mutant Ninja Turtles Eternal
+tmdd	Marvel: Darkhold Destiny Tokens
+tmed	Mythic Edition Tokens
+tmh1	Modern Horizons Tokens
+tmh2	Modern Horizons 2 Tokens
+tmh3	Modern Horizons 3 Tokens
+tmic	Midnight Hunt Commander Tokens
+tmid	Innistrad: Midnight Hunt Tokens
+tmkc	Murders at Karlov Manor Commander Tokens
+tmm3	Modern Masters 2017 Tokens
+tmma	Modern Masters Tokens
+tmoc	March of the Machine Commander Tokens
+tmom	March of the Machine Tokens
+tmp	Tempest
+tmsc	Marvel Super Heroes Commander Tokens
+tncc	New Capenna Commander Tokens
+togw	Oath of the Gatewatch Tokens
+tor	Torment
+tori	Magic Origins Tokens
+totc	Outlaws of Thunder Junction Commander Tokens
+totj	Outlaws of Thunder Junction Tokens
+tpca	Planechase Anthology Tokens
+tpip	Fallout Tokens
+trna	Ravnica Allegiance Tokens
+trvr	Ravnica Remastered Tokens
+tsb	Time Spiral Timeshifted
+tscd	Starter Commander Deck Tokens
+tsoc	Secrets of Strixhaven Commander Tokens
+tsoi	Shadows over Innistrad Tokens
+tsp	Time Spiral
+tsr	Time Spiral Remastered
+ttdc	Tarkir: Dragonstorm Commander Tokens
+ttdm	Tarkir: Dragonstorm Tokens
+tthb	Theros Beyond Death Tokens
+tugl	Unglued Tokens
+tuma	Ultimate Masters Tokens
+tunf	Unfinity Tokens
+tust	Unstable Tokens
+tvow	Innistrad: Crimson Vow Tokens
+twar	War of the Spark Tokens
+tzen	Zendikar Tokens
+uds	Urza's Destiny
+ugin	Ugin's Fate
+ulg	Urza's Legacy
+ulst	The List (Unfinity Foil Edition)
+uma	Ultimate Masters
+unk	Unknown Event
+v13	From the Vault: Twenty
+v16	From the Vault: Lore
+vis	Visions
+voc	Crimson Vow Commander
+w16	Welcome Deck 2016
+wc01	World Championship Decks 2001
+wc02	World Championship Decks 2002
+wc03	World Championship Decks 2003
+wdmu	DMU Japanese Promo Tokens
+who	Doctor Who
+wmkm	MKM Japanese Promo Tokens
+wmom	MOM Japanese Promo Tokens
+wth	Weatherlight
+wwk	Worldwake
+znc	Zendikar Rising Commander
