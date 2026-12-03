@@ -71,6 +71,23 @@ def main():
         if e.get("game_id") == 1:
             by_code[(e.get("code") or "").lower()].append(e["id"])
 
+    names = {}
+    sets_file = ROOT / "cardtrader_sets.txt"
+    if sets_file.exists():
+        for line in sets_file.read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.startswith("#"):
+                c, n = line.split("\t", 1)
+                names[c.lower()] = n
+    norm = lambda x: "".join(ch for ch in (x or "").lower() if ch.isalnum())
+    by_name = defaultdict(list)
+    for e in expansions:
+        if e.get("game_id") == 1:
+            by_name[norm(e.get("name"))].append(e["id"])
+    for code in wanted:
+        if not by_code.get(code) and names.get(code) and by_name.get(norm(names[code])):
+            by_code[code] = by_name[norm(names[code])]
+            print(f"  {code}: emparejado por nombre ({names[code]})")
+    raw_blueprints, raw_stats = [], {}
     result, no_expansion, no_blueprint = {}, [], []
     currencies = set()
     for code, sids in sorted(wanted.items()):
@@ -81,6 +98,7 @@ def main():
         bp_by_sid = {}
         for eid in exp_ids:
             for bp in get(f"/blueprints/export?expansion_id={eid}") or []:
+                raw_blueprints.append({k: bp.get(k) for k in ("id", "name", "version", "expansion_id", "scryfall_id", "category_id", "fixed_properties", "card_market_ids")} | {"code": code})
                 if bp.get("scryfall_id"):
                     bp_by_sid[bp["scryfall_id"]] = bp
         listings = defaultdict(list)
@@ -90,6 +108,26 @@ def main():
             for bid, prods in items:
                 for p in prods:
                     listings[int(p.get("blueprint_id") or bid)].append(p)
+        for bid, prods in listings.items():
+            st = {"n": 0, "normal": [], "es": [], "foil": []}
+            for p in prods:
+                amount, cur = price_eur(p)
+                if amount is None:
+                    continue
+                props = p.get("properties_hash") or {}
+                st["n"] += 1
+                if props.get("mtg_foil"):
+                    st["foil"].append(amount)
+                else:
+                    st["normal"].append(amount)
+                    if props.get("mtg_language") == "es":
+                        st["es"].append(amount)
+            med = sorted(st["normal"])
+            raw_stats[bid] = {"listings": st["n"],
+                              "min_eur": min(st["normal"]) if st["normal"] else None,
+                              "min_eur_es": min(st["es"]) if st["es"] else None,
+                              "min_foil_eur": min(st["foil"]) if st["foil"] else None,
+                              "median_eur": round((med[len(med)//2] if len(med) % 2 else (med[len(med)//2-1] + med[len(med)//2]) / 2), 2) if med else None}
         for sid in sids:
             bp = bp_by_sid.get(sid)
             if not bp:
@@ -130,6 +168,10 @@ def main():
         "expansions_not_found": no_expansion,
         "cards_without_blueprint": no_blueprint,
     }
+    import gzip
+    with gzip.open(OUT / "cardtrader_raw.json.gz", "wt", encoding="utf-8") as f:
+        json.dump({"expansions": [e for e in expansions if e.get("game_id") == 1],
+                   "blueprints": raw_blueprints, "stats": raw_stats}, f, ensure_ascii=False)
     (OUT / "cardtrader_prices.json").write_text(json.dumps({"manifest": manifest, "prices": result}, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(manifest, ensure_ascii=False, indent=2)[:3000])
 
