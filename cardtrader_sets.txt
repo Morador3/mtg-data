@@ -466,3 +466,8 @@ pf25	MagicFest 2025
 pm14	Magic 2014 Promos
 teoe	Edge of Eternities Tokens
 ttsr	Time Spiral Remastered Tokens
+acmm	Commander Masters Art Series
+amh1	Modern Horizons Art Series
+sunf	Unfinity Sticker Sheets
+peoe	Edge of Eternities Promos
+pvan	Vanguard Series
