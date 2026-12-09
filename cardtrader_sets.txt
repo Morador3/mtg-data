@@ -471,3 +471,7 @@ amh1	Modern Horizons Art Series
 sunf	Unfinity Sticker Sheets
 peoe	Edge of Eternities Promos
 pvan	Vanguard Series
+wc99	World Championship Decks 1999
+wc98	World Championship Decks 1998
+sok	Saviors of Kamigawa
+pmei	Media and Collaboration Promos
