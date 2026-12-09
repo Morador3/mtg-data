@@ -475,3 +475,89 @@ wc99	World Championship Decks 1999
 wc98	World Championship Decks 1998
 sok	Saviors of Kamigawa
 pmei	Media and Collaboration Promos
+thob	The Hobbit Tokens
+shm	Shadowmoor
+rix	Rivals of Ixalan
+pneo	Kamigawa: Neon Dynasty Promos
+l12	League Tokens 2012
+pspm	Marvel's Spider-Man Promos
+tneo	Kamigawa: Neon Dynasty Tokens
+pltr	Tales of Middle-earth Promos
+pal04	Arena League 2004
+troe	Rise of the Eldrazi Tokens
+f16	Friday Night Magic 2016
+tddt	Duel Decks: Merfolk vs. Goblins Tokens
+tznc	Zendikar Rising Commander Tokens
+tgk1	GRN Guild Kit Tokens
+ltc	Tales of Middle-earth Commander
+p02	Portal Second Age
+hoc	The Hobbit Eternal
+fem	Fallen Empires
+pw25	Wizards Play Network 2025
+wone	ONE Japanese Promo Tokens
+pznr	Zendikar Rising Promos
+tdd1	Duel Decks: Elves vs. Goblins Tokens
+tone	Phyrexia: All Will Be One Tokens
+sch	Store Championships
+pmor	Morningtide Promos
+pmkm	Murders at Karlov Manor Promos
+pbfz	Battle for Zendikar Promos
+pm11	Magic 2011 Promos
+pjjt	Japan Junior Tournament
+tnec	Neon Dynasty Commander Tokens
+jp1	Hobby Japan Promos
+tddg	Duel Decks: Knights vs. Dragons Tokens
+plci	The Lost Caverns of Ixalan Promos
+f09	Friday Night Magic 2009
+tonc	Phyrexia: All Will Be One Commander Tokens
+f06	Friday Night Magic 2006
+trtr	Return to Ravnica Tokens
+potj	Outlaws of Thunder Junction Promos
+s00	Starter 2000
+tund	Unsanctioned Tokens
+plg21	Love Your LGS 2021
+atq	Antiquities
+tdds	Duel Decks: Mind vs. Might Tokens
+tgk2	RNA Guild Kit Tokens
+pwoe	Wilds of Eldraine Promos
+ta25	Masters 25 Tokens
+onc	Phyrexia: All Will Be One Commander
+bok	Betrayers of Kamigawa
+pm15	Magic 2015 Promos
+gpt	Guildpact
+xln	Ixalan
+pd2	Premium Deck Series: Fire and Lightning
+dkm	Deckmasters
+tltc	Tales of Middle-earth Commander Tokens
+h2r	Modern Horizons 2 Timeshifts
+tznr	Zendikar Rising Tokens
+tgrn	Guilds of Ravnica Tokens
+spe	Marvel's Spider-Man Eternal
+tsom	Scars of Mirrodin Tokens
+mpr	Magic Player Rewards 2001
+dds	Duel Decks: Mind vs. Might
+f15	Friday Night Magic 2015
+q07	Challenger Decks 2022
+v09	From the Vault: Exiled
+pogw	Oath of the Gatewatch Promos
+jvc	Duel Decks Anthology: Jace vs. Chandra
+tle	Avatar: The Last Airbender Eternal
+psus	Junior Super Series
+wwoe	WOE Japanese Promo Tokens
+tmkm	Murders at Karlov Manor Tokens
+ptkdf	Tarkir Dragonfury
+pfra	Reality Fracture Promos
+v11	From the Vault: Legends
+g11	Judge Gift Cards 2011
+tshm	Shadowmoor Tokens
+f07	Friday Night Magic 2007
+dd2	Duel Decks: Jace vs. Chandra
+g08	Judge Gift Cards 2008
+teve	Eventide Tokens
+f02	Friday Night Magic 2002
+rin	Rinascimento
+pori	Magic Origins Promos
+pshm	Shadowmoor Promos
+p30a	30th Anniversary Play Promos
+tnph	New Phyrexia Tokens
+tevg	Duel Decks Anthology: Elves vs. Goblins Tokens
