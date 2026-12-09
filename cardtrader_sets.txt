@@ -561,3 +561,61 @@ pshm	Shadowmoor Promos
 p30a	30th Anniversary Play Promos
 tnph	New Phyrexia Tokens
 tevg	Duel Decks Anthology: Elves vs. Goblins Tokens
+khc	Kaldheim Commander
+opc2	Planechase 2012 Planes
+oafr	Forgotten Realms Oversized Cards
+fj22	Jumpstart 2022 Front Cards
+amkm	Murders at Karlov Manor Art Series
+mstx	Strixhaven: School of Mages Minigames
+soa	Secrets of Strixhaven Mystical Archive
+prna	Ravnica Allegiance Promos
+admu	Dominaria United Art Series
+wmc	World Magic Cup Qualifiers
+amom	March of the Machine Art Series
+opca	Planechase Anthology Planes
+f05	Friday Night Magic 2005
+wc04	World Championship Decks 2004
+pm13	Magic 2013 Promos
+wot	Wilds of Eldraine: Enchanting Tales
+asos	Secrets of Strixhaven Art Series
+aspm	Marvel's Spider-Man Art Series
+frc	Reality Fracture Commander
+adft	Aetherdrift Art Series
+ddo	Duel Decks: Elspeth vs. Kiora
+woc	Wilds of Eldraine Commander
+med	Mythic Edition
+p04	Magic Player Rewards 2004
+h17	HasCon 2017
+aafr	Adventures in the Forgotten Realms Art Series
+tltr	Tales of Middle-earth Tokens
+atdm	Tarkir: Dragonstorm Art Series
+fjmp	Jumpstart Front Cards
+e02	Explorers of Ixalan
+hho	Happy Holidays
+mone	Phyrexia: All Will Be One Minigames
+fj25	Foundations Jumpstart Front Cards
+mdmu	Dominaria United Minigames
+ffdn	Foundations Front Cards
+sta	Strixhaven Mystical Archive
+brr	The Brothers' War Retro Artifacts
+pxln	Ixalan Promos
+aneo	Neon Dynasty Art Series
+plrw	Lorwyn Promos
+ounk	Black Lotus Unknown Planechase
+mar	Marvel Universe
+pdrc	Dragon Con
+aznr	Zendikar Rising Art Series
+aecl	Lorwyn Eclipsed Art Series
+aone	Phyrexia: All Will Be One Art Series
+fone	Phyrexia: All Will Be One Jumpstart Front Cards
+ptc	Pro Tour Collector Set
+aclb	Battle for Baldur's Gate Art Series
+ddf	Duel Decks: Elspeth vs. Tezzeret
+g04	Judge Gift Cards 2004
+afdn	Foundations Art Series
+alci	The Lost Caverns of Ixalan Art Series
+oarc	Archenemy Schemes
+abro	The Brothers' War Art Series
+oc14	Commander 2014 Oversized
+j20	Judge Gift Cards 2020
+pala	Shards of Alara Promos
