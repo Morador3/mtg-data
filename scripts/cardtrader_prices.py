@@ -55,6 +55,12 @@ def price_eur(p):
     return cents / 100, cur
 
 
+def median(v):
+    v = sorted(v)
+    n = len(v)
+    return round(v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2, 2)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     wanted = defaultdict(set)  # set de Scryfall -> ids de Scryfall
@@ -110,12 +116,17 @@ def main():
                     listings[int(p.get("blueprint_id") or bid)].append(p)
         for bid, prods in listings.items():
             st = {"n": 0, "normal": [], "es": [], "foil": []}
+            by = defaultdict(list)   # idioma[_f] -> precios; nm[_f] -> solo Near Mint
             for p in prods:
                 amount, cur = price_eur(p)
                 if amount is None:
                     continue
                 props = p.get("properties_hash") or {}
                 st["n"] += 1
+                suf = "_f" if props.get("mtg_foil") else ""
+                by[(props.get("mtg_language") or "?") + suf].append(amount)
+                if (props.get("condition") or "") == "Near Mint":
+                    by["nm" + suf].append(amount)
                 if props.get("mtg_foil"):
                     st["foil"].append(amount)
                 else:
@@ -129,7 +140,9 @@ def main():
                               "min_eur": min(st["normal"]) if st["normal"] else None,
                               "min_eur_es": min(st["es"]) if st["es"] else None,
                               "min_foil_eur": min(st["foil"]) if st["foil"] else None,
-                              "median_eur": round((med[len(med)//2] if len(med) % 2 else (med[len(med)//2-1] + med[len(med)//2]) / 2), 2) if med else None}
+                              "median_eur": round((med[len(med)//2] if len(med) % 2 else (med[len(med)//2-1] + med[len(med)//2]) / 2), 2) if med else None,
+                              # por idioma/acabado/estado: [ofertas, mínimo, mediana]
+                              "by": {k: [len(v), min(v), median(v)] for k, v in by.items()}}
         for sid in sids:
             bp = bp_by_sid.get(sid)
             if not bp:

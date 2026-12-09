@@ -20,17 +20,23 @@ UA = "mtg-data-sync/1.0 (+https://github.com/mtg-data)"
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
+    for lista, nombre in (("imagenes.txt", "imagenes"), ("imagenes_grandes.txt", "imagenes_grandes")):
+        if (ROOT / lista).exists():
+            run(lista, nombre)
+
+
+def run(lista, nombre):
     entries = []
-    for line in (ROOT / "imagenes.txt").read_text(encoding="utf-8").splitlines():
+    for line in (ROOT / lista).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         card_id, url = line.split("\t")
         entries.append((card_id, url))
-    print(f"{len(entries)} imágenes a descargar")
+    print(f"{lista}: {len(entries)} imágenes a descargar")
 
     failed = []
-    zpath = OUT / "imagenes.zip"
+    zpath = OUT / f"{nombre}.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
         for i, (card_id, url) in enumerate(entries, 1):
             ext = ".png" if ".png" in url else ".jpg"
@@ -54,7 +60,7 @@ def main():
         "downloaded": len(entries) - len(failed),
         "failed": failed,
     }
-    (OUT / "imagenes_manifest.json").write_text(
+    (OUT / f"{nombre}_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: v for k, v in manifest.items() if k != "failed"}, ensure_ascii=False))
     if len(failed) > len(entries) * 0.02:
