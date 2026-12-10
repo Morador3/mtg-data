@@ -1,0 +1,37 @@
+name: Miniaturas del constructor de mazos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - miniaturas.txt
+      - scripts/thumbs.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miniaturas
+  cancel-in-progress: false
+
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Generar miniaturas
+        run: python scripts/thumbs.py
+      - name: Publicar en la release "miniaturas"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete miniaturas --yes --cleanup-tag || true
+          gh release create miniaturas dist_thumbs/* \
+            --title "Miniaturas de todas las cartas de Commander" \
+            --notes-file dist_thumbs/miniaturas_manifest.json \
+            --latest=false
