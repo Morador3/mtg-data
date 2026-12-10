@@ -621,3 +621,4 @@ j20	Judge Gift Cards 2020
 pala	Shards of Alara Promos
 drkit	The Dark Italian
 legit	Legends Italian
+fwb	Foreign White Bordered
