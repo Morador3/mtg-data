@@ -619,3 +619,5 @@ abro	The Brothers' War Art Series
 oc14	Commander 2014 Oversized
 j20	Judge Gift Cards 2020
 pala	Shards of Alara Promos
+drkit	The Dark Italian
+legit	Legends Italian

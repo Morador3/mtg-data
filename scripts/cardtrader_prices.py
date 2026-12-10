@@ -34,7 +34,10 @@ def get(path):
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < 3:
                 time.sleep(15); continue
-            if e.code == 404:
+            if e.code in (409, 500, 502, 503, 504) and attempt < 3:
+                time.sleep(5 * (attempt + 1)); continue
+            if e.code in (404, 409, 500, 502, 503, 504):
+                print(f"  aviso: {path} respondió {e.code}; se omite")
                 return None
             raise
         finally:
