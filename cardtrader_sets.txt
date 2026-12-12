@@ -622,3 +622,7 @@ pala	Shards of Alara Promos
 drkit	The Dark Italian
 legit	Legends Italian
 fwb	Foreign White Bordered
+ddl	Duel Decks: Heroes vs. Monsters
+pinv	Invasion Promos
+eos	Edge of Eternities: Stellar Sights
+j12	Judge Gift Cards 2012
