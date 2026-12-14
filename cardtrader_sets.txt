@@ -629,3 +629,8 @@ j12	Judge Gift Cards 2012
 pf27	MagicFest 2027
 pssc	Secret Lair Showcase Planes
 pf26	MagicFest 2026
+tbrc	The Brothers' War Commander Tokens
+tmul	Multiverse Legends Tokens
+tmm2	Modern Masters 2015 Tokens
+tmd1	Modern Event Deck 2014 Tokens
+tddu	Duel Decks: Elves vs. Inventors Tokens
