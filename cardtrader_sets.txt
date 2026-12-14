@@ -626,3 +626,6 @@ ddl	Duel Decks: Heroes vs. Monsters
 pinv	Invasion Promos
 eos	Edge of Eternities: Stellar Sights
 j12	Judge Gift Cards 2012
+pf27	MagicFest 2027
+pssc	Secret Lair Showcase Planes
+pf26	MagicFest 2026
