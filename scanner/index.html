@@ -73,7 +73,7 @@ nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color
 .row .m{color:var(--mute);font-size:13px}
 .row .p{text-align:right;font:600 16px Outfit,sans-serif}
 .row .p small{display:block;font:400 12px Inter;color:var(--mute)}
-.row.hi{border-color:var(--acc)}
+.row.hi{border-color:var(--acc)}.row.rev{border-color:var(--warn)}
 .empty{color:var(--mute);text-align:center;padding:40px 10px}
 
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(420px,92vw)}
@@ -116,7 +116,9 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
     <label><input type="checkbox" id="optFoil"> Foil</label>
     <label>Idioma <select id="optLang"><option value="es">ES</option><option value="en">EN</option><option value="otro">Otro</option></select></label>
     <label>Estado <select id="optCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></label>
-    <label><input type="checkbox" id="optAuto" checked> Añadir solo si está seguro</label>
+    <label><input type="checkbox" id="optAuto" checked> Preguntar si no está seguro</label>
+    <label><input type="checkbox" id="optCont"> Manos libres</label>
+    <label><input type="checkbox" id="optSound" checked> Sonido</label>
   </div>
   <div id="result"></div>
   <div class="picker" id="picker">
@@ -133,6 +135,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
     <select id="sort"><option value="new">Más recientes</option><option value="eur">Más caras</option><option value="name">Nombre</option></select>
     <button id="btnCsv" class="pri">Exportar CSV</button>
     <button id="btnClear">Vaciar lista</button>
+    <label class="opts" style="color:var(--mute);font-size:14px"><input type="checkbox" id="onlyRev" style="width:22px;height:22px;min-height:0;accent-color:var(--acc)"> Solo por revisar <b id="revInfo" style="color:var(--warn)"></b></label>
   </div>
   <div class="rows" id="rows"></div>
 </main>

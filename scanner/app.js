@@ -165,11 +165,21 @@ function nameCandidates(txt) {
 }
 
 // ---------- identificación ----------
+function rot180(c) {
+  const r = document.createElement('canvas'); r.width = c.width; r.height = c.height;
+  const x = r.getContext('2d'); x.translate(c.width, c.height); x.rotate(Math.PI); x.drawImage(c, 0, 0);
+  return r;
+}
+const isStrong = m => m.length && m[0][1] <= 13 && (m.length < 2 || m[1][1] - m[0][1] >= 4);
 async function identify(card) {
   setStatus('Comparando la ilustración…');
   await new Promise(r => setTimeout(r));
-  const m = artMatches(card);
-  const strong = m.length && m[0][1] <= 13 && (m.length < 2 || m[1][1] - m[0][1] >= 4);
+  let m = artMatches(card);
+  if (!isStrong(m)) { // quizá la carta ha caído del revés
+    const r = rot180(card), m2 = artMatches(r);
+    if (m2.length && (!m.length || m2[0][1] < m[0][1])) { m = m2; card = r; }
+  }
+  const strong = isStrong(m);
   let cands = strong ? byHash.get(m[0][0]) || [] : [];
   let via = 'ilustración';
 
@@ -212,7 +222,7 @@ async function identify(card) {
 // ---------- cámara y captura automática ----------
 const video = $('video'), guide = $('guide');
 let stream = null, paused = false, busy = false, track = null;
-let prevSample = null, steadyTicks = 0, armed = true;
+let prevSample = null, steadyTicks = 0, armed = true, lastCap = null;
 const smp = document.createElement('canvas'); smp.width = 24; smp.height = 34;
 const sctx = smp.getContext('2d', {willReadFrequently: true});
 
@@ -246,7 +256,11 @@ function tick() {
   if (!armed) { guide.className = 'guide'; return; }
   steadyTicks = motion < 5 ? steadyTicks + 1 : 0;
   guide.className = steadyTicks ? 'guide steady' : 'guide';
-  if (steadyTicks >= 5) capture();
+  if (steadyTicks >= 5) {
+    // misma carta que la última captura (una sombra o un temblor la ha "movido"): no repetir
+    if (lastCap && diff(s.g, lastCap) < 6) { armed = false; steadyTicks = 0; guide.className = 'guide'; return; }
+    lastCap = s.g; capture();
+  }
 }
 
 async function capture() {
@@ -257,10 +271,9 @@ async function capture() {
   card.height = Math.min(1000, Math.round(r.sh)); card.width = Math.round(card.height * CARD_RATIO);
   card.getContext('2d').drawImage(video, r.sx, r.sy, r.sw, r.sh, 0, 0, card.width, card.height);
   guide.className = 'guide hit';
-  try { navigator.vibrate?.(40); } catch (e) {}
   try {
     const res = await identify(card);
-    handleResult(res);
+    handleResult(res, card);
   } catch (e) {
     console.error(e); setStatus('Error al reconocer: ' + e.message);
   }
@@ -276,34 +289,83 @@ async function startCam() {
   const caps = track.getCapabilities?.() || {};
   if (caps.torch) $('btnTorch').classList.remove('hidden');
   $('btnStart').classList.add('hidden');
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  keepAwake();
   setStatus('Pon una carta dentro del marco');
   setInterval(tick, 120);
 }
 
+// pantalla encendida y avisos sonoros (para el modo manos libres)
+let audio = null, wake = null;
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (stream && document.visibilityState === 'visible') keepAwake(); });
+function beep(kind) {
+  try { navigator.vibrate?.(kind === 'ok' ? 40 : [60, 60, 60]); } catch (e) {}
+  if (!audio || !prefs.sound) return;
+  const tones = {ok: [[880, 0, .09]], warn: [[660, 0, .09], [660, .15, .09]], bad: [[220, 0, .3]]}[kind];
+  for (const [f, at, dur] of tones) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; g.gain.value = .25; o.connect(g); g.connect(audio.destination);
+    o.start(audio.currentTime + at); o.stop(audio.currentTime + at + dur);
+  }
+}
+
 // ---------- resultado ----------
-const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true}, safeGet(PREFS) || {});
+const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true, cont: false, sound: true}, safeGet(PREFS) || {});
 $('optLang').value = prefs.lang; $('optCond').value = prefs.cond; $('optAuto').checked = prefs.auto;
-for (const id of ['optLang', 'optCond', 'optAuto']) $(id).addEventListener('change', () => {
-  prefs.lang = $('optLang').value; prefs.cond = $('optCond').value; prefs.auto = $('optAuto').checked; safeSet(PREFS, prefs);
+$('optCont').checked = prefs.cont; $('optSound').checked = prefs.sound;
+for (const id of ['optLang', 'optCond', 'optAuto', 'optCont', 'optSound']) $(id).addEventListener('change', () => {
+  prefs.lang = $('optLang').value; prefs.cond = $('optCond').value; prefs.auto = $('optAuto').checked;
+  prefs.cont = $('optCont').checked; prefs.sound = $('optSound').checked; safeSet(PREFS, prefs);
 });
 
 function setStatus(t) { $('status').textContent = t; }
+const UNKNOWN = {id: null, name: '(sin reconocer)', set: '', setName: '', cn: '', eur: null, eurFoil: null, rarity: '', cm: null, fin: 'n', year: ''};
 function cardInfo(i) {
+  if (i === undefined || i === null || !DB.cards[i]) return UNKNOWN;
   const c = DB.cards[i], s = DB.sets[c[2]] || [c[2]];
   return {id: c[0], name: c[1], set: c[2], setName: s[0], cn: c[3], eur: c[6], eurFoil: c[7], rarity: c[8], cm: c[9], fin: c[10], year: (s[2] || '').slice(0, 4)};
 }
 function unitPrice(it) { const c = cardInfo(it.i); return it.foil ? (c.eurFoil ?? c.eur) : (c.eur ?? c.eurFoil); }
+const pickLang = res => res.lang ? (['es', 'en'].includes(res.lang) ? res.lang : 'otro') : prefs.lang;
+function thumb(card) {
+  const t = document.createElement('canvas'); t.width = 150; t.height = Math.round(150 / CARD_RATIO);
+  t.getContext('2d').drawImage(card, 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.6);
+}
 
-function handleResult(res) {
+// "resolving": elemento de la lista al que se le está eligiendo la versión correcta
+let resolving = null;
+function choose(i, res, via) {
+  if (resolving) {
+    const it = resolving; resolving = null;
+    it.id = DB.cards[i][0]; it.i = i; delete it.rev; delete it.alts; delete it.th;
+    const c = DB.cards[i]; if (c[10] === 'f' || c[10] === 'e') it.foil = true;
+    save(); toast(`${c[1]} corregida`); $('result').innerHTML = ''; show('list'); return;
+  }
+  showAdded(addItem(i, pickLang(res || {})), {via});
+}
+
+function handleResult(res, card) {
   const box = $('result');
+  if (prefs.cont) { // manos libres: nunca se para a preguntar
+    if (res.none) {
+      const it = addUnknown(card);
+      box.innerHTML = `<div class="result"><img src="${it.th}" alt=""><div><h2>Sin reconocer</h2><span class="tag warn">Guardada para revisar</span></div></div>`;
+      setStatus('Sin reconocer · guardada para revisar'); beep('bad'); return;
+    }
+    const alts = res.choices || [res.pick];
+    const sure = !res.choices && res.sure;
+    const it = addItem(alts[0], pickLang(res), sure ? null : {alts: [...new Set(alts)].slice(0, 24), th: thumb(card)});
+    showAdded(it, res); beep(sure ? 'ok' : 'warn'); return;
+  }
   if (res.none) {
     box.innerHTML = `<div class="picker"><p>No la he reconocido. Prueba con más luz, sin reflejos y la carta bien encajada en el marco, o búscala por nombre abajo.</p></div>`;
-    setStatus('Sin reconocer'); return;
+    setStatus('Sin reconocer'); beep('bad'); return;
   }
-  if (res.choices) { showChoices(res.choices, res, `Hay ${res.choices.length} versiones posibles (por ${res.via}). Elige la tuya:`); return; }
-  const lang = res.lang && ['es', 'en'].includes(res.lang) ? res.lang : (res.lang ? 'otro' : prefs.lang);
-  if (res.sure || !prefs.auto) { const it = addItem(res.pick, lang); showAdded(it, res); }
-  else showChoices([res.pick], res, 'No estoy del todo seguro. ¿Es esta?');
+  if (res.choices) { beep('warn'); showChoices(res.choices, res, `Hay ${res.choices.length} versiones posibles (por ${res.via}). Elige la tuya:`); return; }
+  if (res.sure || !prefs.auto) { const it = addItem(res.pick, pickLang(res)); showAdded(it, res); beep('ok'); }
+  else { beep('warn'); showChoices([res.pick], res, 'No estoy del todo seguro. ¿Es esta?'); }
 }
 
 function showAdded(it, res) {
@@ -313,10 +375,10 @@ function showAdded(it, res) {
     <div><h2>${esc(c.name)}</h2>
       <div class="meta">${esc(c.setName)} · ${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</div>
       <div class="price">${eur(p)}${it.foil ? ' <span class="tag">foil</span>' : ''}</div>
-      <span class="tag ok">Añadida</span><span class="tag">por ${esc(res.via)}</span>
+      ${it.rev ? '<span class="tag warn">Para revisar</span>' : '<span class="tag ok">Añadida</span>'}<span class="tag">por ${esc(res.via)}</span>
       <div class="acts"><button id="rUndo">Deshacer</button><button id="rOther">Otra versión</button><button id="rEdit">Editar</button></div>
     </div></div>`;
-  setStatus(`${c.name} añadida · ${eur(p)}`);
+  setStatus(`${c.name}${it.rev ? ' (revisar)' : ''} · ${eur(p)}`);
   $('rUndo').onclick = () => { removeItem(it.k); $('result').innerHTML = ''; setStatus('Quitada. Pon otra carta'); };
   $('rOther').onclick = () => { removeItem(it.k); showChoices(sameName(it.i), res, 'Elige la versión correcta:'); };
   $('rEdit').onclick = () => openEdit(it.k);
@@ -327,16 +389,14 @@ function choiceHTML(list) {
   return list.slice(0, 60).map(i => { const c = cardInfo(i); return `<button data-i="${i}">
     <img loading="lazy" src="${img(c.id)}" alt=""><b>${esc(c.setName)}</b><span>${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</span><span>${eur(c.eur ?? c.eurFoil)}</span></button>`; }).join('');
 }
-function showChoices(list, res, msg) {
+function showChoices(list, res, msg, photo) {
   list = [...new Set(list)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
-  $('result').innerHTML = `<div class="picker"><p>${esc(msg)}</p><div class="choices" id="ch">${choiceHTML(list)}</div>
-    <div class="acts" style="margin-top:10px"><button id="chAll">Ver todas las versiones de esta carta</button><button id="chNo">Ninguna</button></div></div>`;
+  $('result').innerHTML = `<div class="picker">${photo ? `<img src="${photo}" alt="" style="width:120px;border-radius:6px;display:block;margin-bottom:8px">` : ''}<p>${esc(msg)}</p><div class="choices" id="ch">${choiceHTML(list)}</div>
+    <div class="acts" style="margin-top:10px">${list.length ? '<button id="chAll">Ver todas las versiones de esta carta</button>' : ''}<button id="chNo">Buscar por nombre</button></div></div>`;
   setStatus('Elige la versión');
-  $('ch').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return;
-    const lang = res.lang && ['es', 'en'].includes(res.lang) ? res.lang : prefs.lang;
-    showAdded(addItem(+b.dataset.i, lang), {via: 'elección manual'}); };
-  $('chAll').onclick = () => showChoices(sameName(list[0]), res, 'Todas las versiones:');
-  $('chNo').onclick = () => { $('result').innerHTML = ''; $('q').focus(); };
+  $('ch').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) choose(+b.dataset.i, res, 'elección manual'); };
+  if (list.length) $('chAll').onclick = () => showChoices(sameName(list[0]), res, 'Todas las versiones:', photo);
+  $('chNo').onclick = () => { $('q').focus(); $('q').scrollIntoView({block: 'center'}); };
 }
 
 $('btnQ').onclick = () => {
@@ -347,64 +407,87 @@ $('btnQ').onclick = () => {
   $('qres').innerHTML = hits.length ? choiceHTML(hits) : '<p>Sin resultados.</p>';
 };
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnQ').click(); });
-$('qres').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { showAdded(addItem(+b.dataset.i, prefs.lang), {via: 'búsqueda'}); $('qres').innerHTML = ''; $('q').value = ''; } };
+$('qres').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { choose(+b.dataset.i, {}, 'búsqueda'); $('qres').innerHTML = ''; $('q').value = ''; } };
 
 // ---------- lista ----------
 function safeGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function safeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('No se pudo guardar en el móvil: ' + e.message); return false; } }
-let items = safeGet(STORE) || []; // {k, id, i?, qty, foil, lang, cond, t}
-function save() { safeSet(STORE, items.map(({i, ...r}) => r)); $('count').textContent = items.reduce((s, x) => s + x.qty, 0); }
-function relink() { const byId = new Map(DB.cards.map((c, i) => [c[0], i])); items = items.filter(x => (x.i = byId.get(x.id)) !== undefined); }
-
-function addItem(i, lang) {
+// {k, id|null, i?, qty, foil, lang, cond, t, rev?, alts?: [ids], th?: miniatura}
+let items = safeGet(STORE) || [];
+function save() {
+  safeSet(STORE, items.map(({i, alts, ...r}) => alts ? {...r, alts: alts.map(a => DB.cards[a][0])} : r));
+  $('count').textContent = items.reduce((s, x) => s + x.qty, 0);
+}
+function relink() {
+  const byId = new Map(DB.cards.map((c, i) => [c[0], i]));
+  items = items.filter(x => {
+    if (x.alts) x.alts = x.alts.map(a => typeof a === 'string' ? byId.get(a) : a).filter(a => a !== undefined);
+    if (x.id === null) return true;
+    return (x.i = byId.get(x.id)) !== undefined;
+  });
+}
+const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function addItem(i, lang, review) {
   const c = DB.cards[i];
   const foil = $('optFoil').checked || c[10] === 'f' || c[10] === 'e';
   const cond = prefs.cond;
-  let it = items.find(x => x.id === c[0] && x.foil === foil && x.lang === lang && x.cond === cond);
+  let it = !review && items.find(x => x.id === c[0] && !x.rev && x.foil === foil && x.lang === lang && x.cond === cond);
   if (it) { it.qty++; it.t = Date.now(); }
-  else { it = {k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: c[0], i, qty: 1, foil, lang, cond, t: Date.now()}; items.push(it); }
+  else { it = {k: newKey(), id: c[0], i, qty: 1, foil, lang, cond, t: Date.now()}; if (review) Object.assign(it, {rev: true}, review); items.push(it); }
   save(); return it;
 }
+function addUnknown(card) {
+  const it = {k: newKey(), id: null, qty: 1, foil: $('optFoil').checked, lang: prefs.lang, cond: prefs.cond, t: Date.now(), rev: true, alts: [], th: thumb(card)};
+  items.push(it); save(); return it;
+}
 function removeItem(k) { const it = items.find(x => x.k === k); if (!it) return; if (it.qty > 1) it.qty--; else items = items.filter(x => x !== it); save(); }
+function resolve(it) {
+  resolving = it; show('scan');
+  showChoices(it.alts || [], {}, it.id ? 'Elige la versión correcta:' : 'No se reconoció. Búscala por nombre:', it.th);
+  $('result').scrollIntoView({block: 'start'});
+}
 
 function renderList() {
-  const min = parseFloat($('minEur').value) || 0, sort = $('sort').value;
-  const rows = items.map(it => ({it, c: cardInfo(it.i), p: unitPrice(it)}));
+  const min = parseFloat($('minEur').value) || 0, sort = $('sort').value, onlyRev = $('onlyRev').checked;
+  const all = items.map(it => ({it, c: cardInfo(it.i), p: unitPrice(it)}));
+  const nRev = all.filter(r => r.it.rev).length;
+  $('revInfo').textContent = nRev ? `${nRev} por revisar` : '';
+  const rows = onlyRev ? all.filter(r => r.it.rev) : all;
   rows.sort(sort === 'eur' ? (a, b) => (b.p || 0) - (a.p || 0) : sort === 'name' ? (a, b) => a.c.name.localeCompare(b.c.name) : (a, b) => b.it.t - a.it.t);
-  const total = rows.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = rows.reduce((s, r) => s + r.it.qty, 0);
-  const sel = rows.filter(r => (r.p || 0) >= min), selTot = sel.reduce((s, r) => s + r.p * r.it.qty, 0), selN = sel.reduce((s, r) => s + r.it.qty, 0);
+  const total = all.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = all.reduce((s, r) => s + r.it.qty, 0);
+  const sel = all.filter(r => (r.p || 0) >= min), selTot = sel.reduce((s, r) => s + r.p * r.it.qty, 0), selN = sel.reduce((s, r) => s + r.it.qty, 0);
   $('total').textContent = eur(total);
   $('sumTxt').textContent = `${n} cartas · ${selN} valen ${eur(min)} o más (${eur(selTot)})`;
-  $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${(p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
-    <img loading="lazy" src="${img(c.id)}" alt="">
+  $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${it.rev ? ' rev' : (p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
+    <img loading="lazy" src="${it.th && !c.id ? it.th : img(c.id)}" alt="">
     <div><div class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(c.name)}</div>
-      <div class="m">${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
+      <div class="m">${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? esc(c.set.toUpperCase()) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
     <div class="p">${eur(p)}${it.qty > 1 ? `<small>${eur((p || 0) * it.qty)}</small>` : ''}</div></div>`).join('')
-    : '<p class="empty">Aún no has escaneado ninguna carta.</p>';
+    : `<p class="empty">${onlyRev ? 'No hay nada por revisar.' : 'Aún no has escaneado ninguna carta.'}</p>`;
 }
-$('rows').onclick = e => { const r = e.target.closest('.row'); if (r) openEdit(r.dataset.k); };
-$('minEur').oninput = renderList; $('sort').onchange = renderList;
+$('rows').onclick = e => { const r = e.target.closest('.row'); if (!r) return; const it = items.find(x => x.k === r.dataset.k); if (it?.rev) resolve(it); else if (it) openEdit(it.k); };
+$('minEur').oninput = renderList; $('sort').onchange = renderList; $('onlyRev').onchange = renderList;
 
 let editing = null;
 function openEdit(k) {
   editing = items.find(x => x.k === k); if (!editing) return;
   const c = cardInfo(editing.i);
-  $('dlgTitle').textContent = `${c.name} (${c.set.toUpperCase()} #${c.cn})`;
+  $('dlgTitle').textContent = c.id ? `${c.name} (${c.set.toUpperCase()} #${c.cn})` : c.name;
   $('dQty').value = editing.qty; $('dCond').value = editing.cond; $('dLang').value = editing.lang; $('dFoil').value = editing.foil ? '1' : '0';
   $('dlg').showModal();
 }
 $('dOk').onclick = () => { if (editing) { editing.qty = Math.max(1, +$('dQty').value || 1); editing.cond = $('dCond').value; editing.lang = $('dLang').value; editing.foil = $('dFoil').value === '1'; save(); renderList(); } $('dlg').close(); };
 $('dDel').onclick = () => { if (editing) { items = items.filter(x => x !== editing); save(); renderList(); } $('dlg').close(); };
-$('dOtra').onclick = () => { if (!editing) return; const it = editing; $('dlg').close(); items = items.filter(x => x !== it); save(); show('scan'); showChoices(sameName(it.i), {}, 'Elige la versión correcta:'); };
+$('dOtra').onclick = () => { if (!editing) return; const it = editing; $('dlg').close(); it.alts = it.i !== undefined ? sameName(it.i) : []; resolve(it); };
 
 function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 $('btnCsv').onclick = () => {
-  const head = ['Cantidad', 'Nombre', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Precio unitario EUR', 'Precio total EUR', 'Scryfall ID', 'Cardmarket ID'];
+  const head = ['Cantidad', 'Nombre', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Precio unitario EUR', 'Precio total EUR', 'Revisar', 'Scryfall ID', 'Cardmarket ID', 'Fecha escaneo'];
   const lines = [head.join(',')];
   for (const it of items) {
     const c = cardInfo(it.i), p = unitPrice(it);
     lines.push([it.qty, c.name, c.setName, c.set.toUpperCase(), c.cn, it.lang, it.foil ? 'si' : 'no', it.cond,
-      p ?? '', p != null ? (p * it.qty).toFixed(2) : '', c.id, c.cm ?? ''].map(csvCell).join(','));
+      p ?? '', p != null ? (p * it.qty).toFixed(2) : '', it.rev ? 'si' : 'no', c.id ?? '', c.cm ?? '', new Date(it.t).toISOString()].map(csvCell).join(','));
   }
   const blob = new Blob(['\ufeff' + lines.join('\n')], {type: 'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -434,7 +517,7 @@ function show(v) {
 }
 $('tabScan').onclick = () => show('scan'); $('tabList').onclick = () => show('list');
 $('btnStart').onclick = startCam;
-$('btnShot').onclick = () => { armed = true; capture(); };
+$('btnShot').onclick = () => { armed = true; lastCap = null; capture(); };
 $('btnPause').onclick = () => { const p = $('btnPause').textContent === 'Pausa'; $('btnPause').textContent = p ? 'Seguir' : 'Pausa'; paused = p; setStatus(p ? 'En pausa' : 'Pon una carta dentro del marco'); };
 let torchOn = false;
 $('btnTorch').onclick = async () => { torchOn = !torchOn; try { await track.applyConstraints({advanced: [{torch: torchOn}]}); } catch (e) { toast('Esta cámara no deja encender la luz'); } };
