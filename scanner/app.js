@@ -48,6 +48,7 @@ async function loadData() {
     if (c[5] >= 0) { const a = byHash.get(c[5]); a ? a.push(i) : byHash.set(c[5], [i]); }
     bySetCn.set(c[2] + '|' + c[3].toLowerCase(), i);
     const k = norm(c[1]); const a = byName.get(k); a ? a.push(i) : byName.set(k, [i]);
+    if (c[11]) { const ke = norm(c[11]); if (ke !== k) { const e = byName.get(ke); e ? e.push(i) : byName.set(ke, [i]); } }
     if (c[1].includes(' // ')) for (const f of c[1].split(' // ')) {
       const kf = norm(f); const b = byName.get(kf); b ? b.push(i) : byName.set(kf, [i]);
     }
@@ -141,7 +142,7 @@ async function readFooter(card) {
   return out;
 }
 async function readName(card) {
-  return (await ocr(card, 0.07, 0.04, 0.72, 0.095)).replace(/[^A-Za-z',\- ]/g, '').trim();
+  return (await ocr(card, 0.07, 0.04, 0.72, 0.095)).replace(/[^A-Za-zÀ-ÿ',\- ]/g, '').trim();
 }
 function lev(a, b) {
   const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n);
@@ -230,9 +231,10 @@ function guideRect() {
   const vw = video.videoWidth, vh = video.videoHeight, el = video.getBoundingClientRect();
   const sc = Math.max(el.width / vw, el.height / vh); // object-fit: cover
   const ox = (el.width - vw * sc) / 2, oy = (el.height - vh * sc) / 2;
-  let gh = el.height * 0.86, gw = gh * CARD_RATIO;
-  if (gw > el.width * 0.86) { gw = el.width * 0.86; gh = gw / CARD_RATIO; }
-  const gx = (el.width - gw) / 2, gy = (el.height - gh) / 2;
+  const size = (prefs.gs || 86) / 100;
+  let gh = el.height * size, gw = gh * CARD_RATIO;
+  if (gw > el.width * 0.98) { gw = el.width * 0.98; gh = gw / CARD_RATIO; }
+  const gx = (el.width - gw) / 2 + (prefs.gx || 0) / 100 * el.width, gy = (el.height - gh) / 2 + (prefs.gy || 0) / 100 * el.height;
   Object.assign(guide.style, {left: gx + 'px', top: gy + 'px', width: gw + 'px', height: gh + 'px'});
   return {sx: (gx - ox) / sc, sy: (gy - oy) / sc, sw: gw / sc, sh: gh / sc};
 }
@@ -311,7 +313,18 @@ function beep(kind) {
 }
 
 // ---------- resultado ----------
-const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true, cont: false, sound: true}, safeGet(PREFS) || {});
+const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true, cont: false, sound: true, gs: 86, gx: 0, gy: 0}, safeGet(PREFS) || {});
+// calibración del marco
+const calIds = {calSize: 'gs', calX: 'gx', calY: 'gy'};
+for (const [id, key] of Object.entries(calIds)) {
+  $(id).value = prefs[key];
+  $(id).addEventListener('input', () => { prefs[key] = +$(id).value; safeSet(PREFS, prefs); calText(); if (stream) guideRect(); });
+}
+function calText() { $('calVal').textContent = `Tamaño ${prefs.gs} % · horizontal ${prefs.gx} · vertical ${prefs.gy}`; }
+calText();
+$('btnCal').onclick = () => $('cal').classList.toggle('hidden');
+$('calOk').onclick = () => $('cal').classList.add('hidden');
+$('calReset').onclick = () => { Object.assign(prefs, {gs: 86, gx: 0, gy: 0}); for (const [id, key] of Object.entries(calIds)) $(id).value = prefs[key]; safeSet(PREFS, prefs); calText(); if (stream) guideRect(); };
 $('optLang').value = prefs.lang; $('optCond').value = prefs.cond; $('optAuto').checked = prefs.auto;
 $('optCont').checked = prefs.cont; $('optSound').checked = prefs.sound;
 for (const id of ['optLang', 'optCond', 'optAuto', 'optCont', 'optSound']) $(id).addEventListener('change', () => {
@@ -324,8 +337,10 @@ const UNKNOWN = {id: null, name: '(sin reconocer)', set: '', setName: '', cn: ''
 function cardInfo(i) {
   if (i === undefined || i === null || !DB.cards[i]) return UNKNOWN;
   const c = DB.cards[i], s = DB.sets[c[2]] || [c[2]];
-  return {id: c[0], name: c[1], set: c[2], setName: s[0], cn: c[3], eur: c[6], eurFoil: c[7], rarity: c[8], cm: c[9], fin: c[10], year: (s[2] || '').slice(0, 4)};
+  return {id: c[0], name: c[1], nameEs: c[11], set: c[2], setName: s[0], cn: c[3], eur: c[6], eurFoil: c[7], rarity: c[8], cm: c[9], fin: c[10], year: (s[2] || '').slice(0, 4), icon: s[3]};
 }
+const dn = (c, lang) => (lang === 'es' && c.nameEs) || c.name;
+const icon = c => c.icon ? `<img class="si" src="${esc(c.icon)}" alt="">` : '';
 function unitPrice(it) { const c = cardInfo(it.i); return it.foil ? (c.eurFoil ?? c.eur) : (c.eur ?? c.eurFoil); }
 const pickLang = res => res.lang ? (['es', 'en'].includes(res.lang) ? res.lang : 'otro') : prefs.lang;
 function thumb(card) {
@@ -341,7 +356,7 @@ function choose(i, res, via) {
     const it = resolving; resolving = null;
     it.id = DB.cards[i][0]; it.i = i; delete it.rev; delete it.alts; delete it.th;
     const c = DB.cards[i]; if (c[10] === 'f' || c[10] === 'e') it.foil = true;
-    save(); toast(`${c[1]} corregida`); $('result').innerHTML = ''; show('list'); return;
+    save(); toast(`${dn(cardInfo(i), it.lang)} corregida`); $('result').innerHTML = ''; show('list'); return;
   }
   showAdded(addItem(i, pickLang(res || {})), {via});
 }
@@ -372,13 +387,13 @@ function showAdded(it, res) {
   const c = cardInfo(it.i), p = unitPrice(it);
   $('result').innerHTML = `<div class="result">
     <img src="${img(c.id)}" alt="">
-    <div><h2>${esc(c.name)}</h2>
-      <div class="meta">${esc(c.setName)} · ${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</div>
+    <div><h2>${esc(dn(c, it.lang))}</h2>
+      <div class="meta">${icon(c)}${esc(c.setName)} · #${esc(c.cn)} · ${esc(c.year)}</div>
       <div class="price">${eur(p)}${it.foil ? ' <span class="tag">foil</span>' : ''}</div>
       ${it.rev ? '<span class="tag warn">Para revisar</span>' : '<span class="tag ok">Añadida</span>'}<span class="tag">por ${esc(res.via)}</span>
       <div class="acts"><button id="rUndo">Deshacer</button><button id="rOther">Otra versión</button><button id="rEdit">Editar</button></div>
     </div></div>`;
-  setStatus(`${c.name}${it.rev ? ' (revisar)' : ''} · ${eur(p)}`);
+  setStatus(`${dn(c, it.lang)}${it.rev ? ' (revisar)' : ''} · ${eur(p)}`);
   $('rUndo').onclick = () => { removeItem(it.k); $('result').innerHTML = ''; setStatus('Quitada. Pon otra carta'); };
   $('rOther').onclick = () => { removeItem(it.k); showChoices(sameName(it.i), res, 'Elige la versión correcta:'); };
   $('rEdit').onclick = () => openEdit(it.k);
@@ -387,7 +402,7 @@ function sameName(i) { return byName.get(norm(DB.cards[i][1])) || [i]; }
 
 function choiceHTML(list) {
   return list.slice(0, 60).map(i => { const c = cardInfo(i); return `<button data-i="${i}">
-    <img loading="lazy" src="${img(c.id)}" alt=""><b>${esc(c.setName)}</b><span>${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</span><span>${eur(c.eur ?? c.eurFoil)}</span></button>`; }).join('');
+    <img loading="lazy" src="${img(c.id)}" alt=""><b>${icon(c)}${esc(c.setName)}</b><span>${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</span><span>${eur(c.eur ?? c.eurFoil)}</span></button>`; }).join('');
 }
 function showChoices(list, res, msg, photo) {
   list = [...new Set(list)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
@@ -453,15 +468,15 @@ function renderList() {
   const nRev = all.filter(r => r.it.rev).length;
   $('revInfo').textContent = nRev ? `${nRev} por revisar` : '';
   const rows = onlyRev ? all.filter(r => r.it.rev) : all;
-  rows.sort(sort === 'eur' ? (a, b) => (b.p || 0) - (a.p || 0) : sort === 'name' ? (a, b) => a.c.name.localeCompare(b.c.name) : (a, b) => b.it.t - a.it.t);
+  rows.sort(sort === 'eur' ? (a, b) => (b.p || 0) - (a.p || 0) : sort === 'name' ? (a, b) => dn(a.c, a.it.lang).localeCompare(dn(b.c, b.it.lang)) : (a, b) => b.it.t - a.it.t);
   const total = all.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = all.reduce((s, r) => s + r.it.qty, 0);
   const sel = all.filter(r => (r.p || 0) >= min), selTot = sel.reduce((s, r) => s + r.p * r.it.qty, 0), selN = sel.reduce((s, r) => s + r.it.qty, 0);
   $('total').textContent = eur(total);
   $('sumTxt').textContent = `${n} cartas · ${selN} valen ${eur(min)} o más (${eur(selTot)})`;
   $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${it.rev ? ' rev' : (p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
     <img loading="lazy" src="${it.th && !c.id ? it.th : img(c.id)}" alt="">
-    <div><div class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(c.name)}</div>
-      <div class="m">${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? esc(c.set.toUpperCase()) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
+    <div><div class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(dn(c, it.lang))}</div>
+      <div class="m">${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? icon(c) + esc(c.setName) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
     <div class="p">${eur(p)}${it.qty > 1 ? `<small>${eur((p || 0) * it.qty)}</small>` : ''}</div></div>`).join('')
     : `<p class="empty">${onlyRev ? 'No hay nada por revisar.' : 'Aún no has escaneado ninguna carta.'}</p>`;
 }
@@ -472,7 +487,7 @@ let editing = null;
 function openEdit(k) {
   editing = items.find(x => x.k === k); if (!editing) return;
   const c = cardInfo(editing.i);
-  $('dlgTitle').textContent = c.id ? `${c.name} (${c.set.toUpperCase()} #${c.cn})` : c.name;
+  $('dlgTitle').textContent = c.id ? `${dn(c, editing.lang)} (${c.set.toUpperCase()} #${c.cn})` : c.name;
   $('dQty').value = editing.qty; $('dCond').value = editing.cond; $('dLang').value = editing.lang; $('dFoil').value = editing.foil ? '1' : '0';
   $('dlg').showModal();
 }
@@ -482,11 +497,11 @@ $('dOtra').onclick = () => { if (!editing) return; const it = editing; $('dlg').
 
 function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 $('btnCsv').onclick = () => {
-  const head = ['Cantidad', 'Nombre', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Precio unitario EUR', 'Precio total EUR', 'Revisar', 'Scryfall ID', 'Cardmarket ID', 'Fecha escaneo'];
+  const head = ['Cantidad', 'Nombre', 'Nombre ES', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Precio unitario EUR', 'Precio total EUR', 'Revisar', 'Scryfall ID', 'Cardmarket ID', 'Fecha escaneo'];
   const lines = [head.join(',')];
   for (const it of items) {
     const c = cardInfo(it.i), p = unitPrice(it);
-    lines.push([it.qty, c.name, c.setName, c.set.toUpperCase(), c.cn, it.lang, it.foil ? 'si' : 'no', it.cond,
+    lines.push([it.qty, c.name, c.nameEs ?? '', c.setName, c.set.toUpperCase(), c.cn, it.lang, it.foil ? 'si' : 'no', it.cond,
       p ?? '', p != null ? (p * it.qty).toFixed(2) : '', it.rev ? 'si' : 'no', c.id ?? '', c.cm ?? '', new Date(it.t).toISOString()].map(csvCell).join(','));
   }
   const blob = new Blob(['\ufeff' + lines.join('\n')], {type: 'text/csv'});

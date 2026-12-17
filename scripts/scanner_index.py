@@ -2,7 +2,7 @@
 """
 Prepara los datos del escáner para GitHub Pages.
 
-Uso: python scripts/scanner_index.py <default_cards.jsonl.gz> <sets.json|-> <huellas.json|-> <carpeta_salida>
+Uso: python scripts/scanner_index.py <default_cards.jsonl.gz> <sets.json|-> <huellas.json|-> <carpeta_salida> [all_cards.jsonl.gz]
 
 Escribe en <carpeta_salida>:
 - cards.json : todas las impresiones físicas (sin digitales ni art series), con su precio
@@ -41,8 +41,30 @@ def finishes(c):
     return "b"
 
 
+def spanish_names(path):
+    """Nombre impreso en español de cada carta, por (edición, número), sacado de all_cards."""
+    names, by_oracle = {}, {}
+    for line in gzip.open(path, "rt", encoding="utf-8"):
+        if '"lang":"es"' not in line and '"lang": "es"' not in line:
+            continue
+        c = json.loads(line)
+        if c.get("lang") != "es":
+            continue
+        n = c.get("printed_name")
+        if not n and c.get("card_faces"):
+            parts = [f.get("printed_name") for f in c["card_faces"]]
+            n = " // ".join(parts) if all(parts) else None
+        if n:
+            names[(c["set"], c["collector_number"])] = n
+            if c.get("oracle_id"):
+                by_oracle.setdefault(c["oracle_id"], n)
+    return names, by_oracle
+
+
 def main():
     src, sets_path, huellas_path, out = sys.argv[1:5]
+    es, es_oracle = spanish_names(sys.argv[5]) if len(sys.argv) > 5 and os.path.exists(sys.argv[5]) else ({}, {})
+    print(f"Nombres en español: {len(es)} impresiones, {len(es_oracle)} cartas")
     os.makedirs(out, exist_ok=True)
 
     hidx = {}
@@ -68,6 +90,7 @@ def main():
             hidx.get(ill_id(c), -1),
             price(p.get("eur")), price(p.get("eur_foil")),
             RAR.get(c.get("rarity"), "s"), c.get("cardmarket_id"), finishes(c),
+            es.get((c["set"], c["collector_number"])) or es_oracle.get(c.get("oracle_id")),
         ])
         set_count[c["set"]] += 1
         set_names[c["set"]] = (c.get("set_name"), c.get("released_at"))
@@ -85,7 +108,7 @@ def main():
 
     data = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "fields": ["id", "name", "set", "cn", "lang", "hash", "eur", "eur_foil", "rarity", "cardmarket_id", "finishes"],
+        "fields": ["id", "name", "set", "cn", "lang", "hash", "eur", "eur_foil", "rarity", "cardmarket_id", "finishes", "name_es"],
         "hash_count": len(hidx),
         "sets": sets,
         "cards": cards,

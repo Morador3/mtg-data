@@ -42,7 +42,7 @@ jobs:
           mkdir -p tmp
           TAG=$(gh api repos/${{ github.repository }}/releases --jq '[.[] | select(.tag_name | startswith("data-"))][0].tag_name')
           echo "Release de datos: $TAG"
-          gh release download "$TAG" -p default_cards.jsonl.gz -D tmp
+          gh release download "$TAG" -p default_cards.jsonl.gz -p all_cards.jsonl.gz -D tmp
           gh release download escaner-huellas -p huellas.json -D tmp || echo "Aún no hay huellas"
           curl -sf -A "mtg-data-scanner/1.0" https://api.scryfall.com/sets -o tmp/sets.json || echo "Sin lista de ediciones"
 
@@ -52,7 +52,7 @@ jobs:
           cp scanner/* _site/
           H=tmp/huellas.json; [ -f "$H" ] || H=-
           S=tmp/sets.json; [ -f "$S" ] || S=-
-          python scripts/scanner_index.py tmp/default_cards.jsonl.gz "$S" "$H" _site/data
+          python scripts/scanner_index.py tmp/default_cards.jsonl.gz "$S" "$H" _site/data tmp/all_cards.jsonl.gz
           ls -la _site _site/data
 
       - uses: actions/upload-pages-artifact@v3

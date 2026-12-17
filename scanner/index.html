@@ -48,6 +48,12 @@ nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color
 .result h2{font:600 18px/1.15 Outfit,sans-serif;margin:0 0 4px}
 .result .meta{color:var(--mute);font-size:14px}
 .result .price{font:600 22px Outfit,sans-serif;margin:6px 0}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.cal p{margin:0;color:var(--mute);font-size:14px}
+.cal label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
+.cal input[type=range]{min-height:44px;padding:0;accent-color:var(--acc);background:none;border:0}
+.cal .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cal .acts span{flex:1;font-size:13px;color:var(--mute)}
+.si{height:1em;width:auto;vertical-align:-2px;margin-right:4px;filter:invert(1)}
 .result .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink);margin-right:4px}
 .tag.ok{background:rgba(62,207,142,.18);color:var(--ok)}.tag.warn{background:rgba(245,197,66,.18);color:var(--warn)}
@@ -106,9 +112,17 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
     <div class="guide" id="guide"></div>
     <div class="camtools">
       <button id="btnTorch" class="hidden" aria-label="Linterna">Luz</button>
+      <button id="btnCal">Marco</button>
       <button id="btnPause">Pausa</button>
     </div>
     <div class="status" id="status">Pulsa «Activar cámara»</div>
+  </div>
+  <div class="cal hidden" id="cal">
+    <p>Ajusta el marco para que coincida con el borde de la carta tal como la ve la cámara en tu soporte. Se queda guardado.</p>
+    <label>Tamaño <input type="range" id="calSize" min="30" max="98" step="1"></label>
+    <label>Horizontal <input type="range" id="calX" min="-30" max="30" step="1"></label>
+    <label>Vertical <input type="range" id="calY" min="-30" max="30" step="1"></label>
+    <div class="acts"><span id="calVal"></span><button id="calReset">Restablecer</button><button class="pri" id="calOk">Listo</button></div>
   </div>
   <div class="opts">
     <button class="pri" id="btnStart">Activar cámara</button>
@@ -123,7 +137,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
   <div id="result"></div>
   <div class="picker" id="picker">
     <p>¿No la reconoce? Búscala por nombre.</p>
-    <div class="search"><input id="q" placeholder="Nombre de la carta (en inglés)" autocomplete="off"><button id="btnQ">Buscar</button></div>
+    <div class="search"><input id="q" placeholder="Nombre de la carta (español o inglés)" autocomplete="off"><button id="btnQ">Buscar</button></div>
     <div class="choices" id="qres" style="margin-top:10px"></div>
   </div>
 </main>
