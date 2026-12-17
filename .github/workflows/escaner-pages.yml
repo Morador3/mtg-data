@@ -1,0 +1,70 @@
+name: Publicar escáner (GitHub Pages)
+
+# Monta la web del escáner con el índice de cartas y las huellas, y la publica en Pages.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scanner/**
+      - scripts/scanner_index.py
+      - .github/workflows/escaner-pages.yml
+  workflow_run:
+    workflows: ["Actualizar datos de Scryfall"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: escaner-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Descargar datos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tmp
+          TAG=$(gh api repos/${{ github.repository }}/releases --jq '[.[] | select(.tag_name | startswith("data-"))][0].tag_name')
+          echo "Release de datos: $TAG"
+          gh release download "$TAG" -p default_cards.jsonl.gz -D tmp
+          gh release download escaner-huellas -p huellas.json -D tmp || echo "Aún no hay huellas"
+          curl -sf -A "mtg-data-scanner/1.0" https://api.scryfall.com/sets -o tmp/sets.json || echo "Sin lista de ediciones"
+
+      - name: Montar la web
+        run: |
+          mkdir -p _site/data
+          cp scanner/* _site/
+          H=tmp/huellas.json; [ -f "$H" ] || H=-
+          S=tmp/sets.json; [ -f "$S" ] || S=-
+          python scripts/scanner_index.py tmp/default_cards.jsonl.gz "$S" "$H" _site/data
+          ls -la _site _site/data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

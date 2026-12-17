@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Escáner de cartas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1116;--panel:#171b22;--line:#262c36;--ink:#eef1f5;--mute:#9aa4b2;--acc:#ff7a1a;--ok:#3ecf8e;--warn:#f5c542;--bad:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d00;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
+h1{font:600 20px/1.1 Outfit,sans-serif;margin:0}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+header h1{flex:1}
+nav{display:flex;gap:6px}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+#load{padding:40px 20px;text-align:center;color:var(--mute)}
+#load .bar{height:8px;background:var(--panel);border-radius:4px;margin:14px auto;max-width:360px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--acc)}
+
+/* escáner */
+#scan{display:grid;gap:12px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:0 auto;width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.guide{position:absolute;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .15s}
+.guide.steady{border-color:var(--warn)}
+.guide.hit{border-color:var(--ok)}
+.status{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-size:14px;background:rgba(0,0,0,.6);border-radius:10px;padding:6px 10px}
+.camtools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.camtools button{background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.25);min-height:40px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.opts input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+
+.result{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+.result img{width:96px;border-radius:6px;display:block}
+.result h2{font:600 18px/1.15 Outfit,sans-serif;margin:0 0 4px}
+.result .meta{color:var(--mute);font-size:14px}
+.result .price{font:600 22px Outfit,sans-serif;margin:6px 0}
+.result .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink);margin-right:4px}
+.tag.ok{background:rgba(62,207,142,.18);color:var(--ok)}.tag.warn{background:rgba(245,197,66,.18);color:var(--warn)}
+
+.picker{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.picker p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.choices button{display:grid;gap:4px;padding:6px;height:auto;text-align:left;font-size:12px;line-height:1.25}
+.choices img{width:100%;border-radius:5px;display:block;aspect-ratio:63/88;object-fit:cover;background:var(--line)}
+.search{display:flex;gap:8px;margin-top:10px}
+.search input{flex:1}
+
+/* lista */
+#list{padding:12px 12px calc(12px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
+.sum{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;margin:4px 0 12px}
+.sum b{font:600 28px Outfit,sans-serif}
+.sum span{color:var(--mute);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.row img{width:44px;border-radius:4px;display:block}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{color:var(--mute);font-size:13px}
+.row .p{text-align:right;font:600 16px Outfit,sans-serif}
+.row .p small{display:block;font:400 12px Inter;color:var(--mute)}
+.row.hi{border-color:var(--acc)}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+dialog label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{width:max-content;max-width:90vw;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;display:flex;gap:12px;align-items:center;z-index:9}
+.toast button{min-height:36px;background:transparent;color:var(--acc);border:0;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Escáner de cartas</h1>
+  <nav>
+    <button id="tabScan" aria-current="true">Escanear</button>
+    <button id="tabList" aria-current="false">Mi lista <span id="count">0</span></button>
+  </nav>
+</header>
+
+<section id="load">
+  <p id="loadTxt">Cargando la base de cartas…</p>
+  <div class="bar"><i id="loadBar"></i></div>
+  <p style="font-size:13px">La primera vez descarga unos 5 MB. Después queda en caché.</p>
+</section>
+
+<main id="scan" class="hidden">
+  <div class="cam" id="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="guide" id="guide"></div>
+    <div class="camtools">
+      <button id="btnTorch" class="hidden" aria-label="Linterna">Luz</button>
+      <button id="btnPause">Pausa</button>
+    </div>
+    <div class="status" id="status">Pulsa «Activar cámara»</div>
+  </div>
+  <div class="opts">
+    <button class="pri" id="btnStart">Activar cámara</button>
+    <button id="btnShot">Capturar ya</button>
+    <label><input type="checkbox" id="optFoil"> Foil</label>
+    <label>Idioma <select id="optLang"><option value="es">ES</option><option value="en">EN</option><option value="otro">Otro</option></select></label>
+    <label>Estado <select id="optCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></label>
+    <label><input type="checkbox" id="optAuto" checked> Añadir solo si está seguro</label>
+  </div>
+  <div id="result"></div>
+  <div class="picker" id="picker">
+    <p>¿No la reconoce? Búscala por nombre.</p>
+    <div class="search"><input id="q" placeholder="Nombre de la carta (en inglés)" autocomplete="off"><button id="btnQ">Buscar</button></div>
+    <div class="choices" id="qres" style="margin-top:10px"></div>
+  </div>
+</main>
+
+<main id="list" class="hidden">
+  <div class="sum"><b id="total">0,00 €</b><span id="sumTxt"></span></div>
+  <div class="tools">
+    <label class="opts" style="color:var(--mute);font-size:14px">Destacar desde <input id="minEur" type="number" inputmode="decimal" step="0.5" value="1" style="width:80px"> €</label>
+    <select id="sort"><option value="new">Más recientes</option><option value="eur">Más caras</option><option value="name">Nombre</option></select>
+    <button id="btnCsv" class="pri">Exportar CSV</button>
+    <button id="btnClear">Vaciar lista</button>
+  </div>
+  <div class="rows" id="rows"></div>
+</main>
+
+<dialog id="dlg">
+  <h1 id="dlgTitle"></h1>
+  <div class="grid">
+    <label>Cantidad <input id="dQty" type="number" min="1" inputmode="numeric"></label>
+    <label>Estado <select id="dCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></label>
+    <label>Idioma <select id="dLang"><option value="es">ES</option><option value="en">EN</option><option value="otro">Otro</option></select></label>
+    <label>Foil <select id="dFoil"><option value="0">No</option><option value="1">Sí</option></select></label>
+  </div>
+  <div class="acts"><button id="dDel">Borrar</button><button id="dOtra">Cambiar versión</button><button class="pri" id="dOk">Guardar</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

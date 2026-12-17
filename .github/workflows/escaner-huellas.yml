@@ -1,0 +1,75 @@
+name: Huellas del escáner
+
+# Calcula la huella de cada ilustración de Magic para el escáner (scanner/).
+# Es incremental: solo procesa ilustraciones nuevas. Si no le da tiempo a todas,
+# guarda lo hecho y se vuelve a lanzar sola hasta terminar.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 7 * * *"   # cada día, después de actualizar los datos de Scryfall
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: escaner-huellas
+  cancel-in-progress: false
+
+jobs:
+  hashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install pillow numpy
+
+      - name: Descargar datos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tmp
+          TAG=$(gh api repos/${{ github.repository }}/releases --jq '[.[] | select(.tag_name | startswith("data-"))][0].tag_name')
+          echo "Release de datos: $TAG"
+          gh release download "$TAG" -p unique_artwork.jsonl.gz -D tmp
+          gh release download escaner-huellas -p huellas.json -D tmp/prev || echo "Sin huellas previas"
+
+      - name: Calcular huellas
+        env:
+          MAX_MINUTES: "320"
+          WORKERS: "6"
+        run: |
+          PREV=tmp/prev/huellas.json; [ -f "$PREV" ] || PREV=-
+          python scripts/scanner_hashes.py tmp/unique_artwork.jsonl.gz "$PREV" tmp/huellas.json
+
+      - name: Publicar en la release "escaner-huellas"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'EOF' > tmp/notas.txt
+          import json; h = json.load(open("tmp/huellas.json"))
+          print(f"Huellas: {h['count']} · pendientes: {h['pending']} · fallidas: {len(h['failed'])} · {h['generated_at']}")
+          EOF
+          cat tmp/notas.txt
+          gh release view escaner-huellas >/dev/null 2>&1 || \
+            gh release create escaner-huellas --title "Huellas del escáner" --notes "Huellas de ilustración" --latest=false
+          gh release upload escaner-huellas tmp/huellas.json --clobber
+          gh release edit escaner-huellas --notes-file tmp/notas.txt
+
+      - name: Seguir si quedan pendientes, o actualizar la web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PEND=$(python -c "import json;print(json.load(open('tmp/huellas.json'))['pending'])")
+          if [ "$PEND" -gt 0 ]; then
+            echo "Quedan $PEND: relanzo"
+            gh workflow run escaner-huellas.yml --ref ${{ github.ref_name }}
+          fi
+          gh workflow run escaner-pages.yml --ref ${{ github.ref_name }}
