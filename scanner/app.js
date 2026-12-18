@@ -446,7 +446,7 @@ function addItem(i, lang, review) {
   const c = DB.cards[i];
   const foil = $('optFoil').checked || c[10] === 'f' || c[10] === 'e';
   const cond = prefs.cond;
-  let it = !review && items.find(x => x.id === c[0] && !x.rev && x.foil === foil && x.lang === lang && x.cond === cond);
+  let it = !review && items.find(x => x.id === c[0] && !x.rev && !x.sent && x.foil === foil && x.lang === lang && x.cond === cond);
   if (it) { it.qty++; it.t = Date.now(); }
   else { it = {k: newKey(), id: c[0], i, qty: 1, foil, lang, cond, t: Date.now()}; if (review) Object.assign(it, {rev: true}, review); items.push(it); }
   save(); return it;
@@ -467,16 +467,17 @@ function renderList() {
   const all = items.map(it => ({it, c: cardInfo(it.i), p: unitPrice(it)}));
   const nRev = all.filter(r => r.it.rev).length;
   $('revInfo').textContent = nRev ? `${nRev} por revisar` : '';
+  $('btnSentClear').classList.toggle('hidden', !items.some(x => x.sent));
   const rows = onlyRev ? all.filter(r => r.it.rev) : all;
   rows.sort(sort === 'eur' ? (a, b) => (b.p || 0) - (a.p || 0) : sort === 'name' ? (a, b) => dn(a.c, a.it.lang).localeCompare(dn(b.c, b.it.lang)) : (a, b) => b.it.t - a.it.t);
   const total = all.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = all.reduce((s, r) => s + r.it.qty, 0);
   const sel = all.filter(r => (r.p || 0) >= min), selTot = sel.reduce((s, r) => s + r.p * r.it.qty, 0), selN = sel.reduce((s, r) => s + r.it.qty, 0);
   $('total').textContent = eur(total);
   $('sumTxt').textContent = `${n} cartas · ${selN} valen ${eur(min)} o más (${eur(selTot)})`;
-  $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${it.rev ? ' rev' : (p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
+  $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${it.sent ? ' sent' : it.rev ? ' rev' : (p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
     <img loading="lazy" src="${it.th && !c.id ? it.th : img(c.id)}" alt="">
     <div><div class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(dn(c, it.lang))}</div>
-      <div class="m">${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? icon(c) + esc(c.setName) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
+      <div class="m">${it.sent ? '<b style="color:var(--ok)">Enviada</b> · ' : ''}${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? icon(c) + esc(c.setName) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
     <div class="p">${eur(p)}${it.qty > 1 ? `<small>${eur((p || 0) * it.qty)}</small>` : ''}</div></div>`).join('')
     : `<p class="empty">${onlyRev ? 'No hay nada por revisar.' : 'Aún no has escaneado ninguna carta.'}</p>`;
 }
@@ -508,6 +509,30 @@ $('btnCsv').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `cartas_${new Date().toLocaleDateString('sv')}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+// ---------- copiar para el constructor de mazos ----------
+$('btnSend').onclick = async () => {
+  const pend = items.filter(x => !x.sent && x.id);
+  const unk = items.filter(x => !x.sent && !x.id).length;
+  if (!pend.length) { toast(unk ? `Hay ${unk} sin reconocer: resuélvelas antes de copiar` : 'No hay cartas nuevas que copiar'); return; }
+  const data = {v: 'mtgcol1', b: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), items: pend.map(it => {
+    const c = cardInfo(it.i), p = unitPrice(it);
+    return {id: c.id, n: c.name, es: c.nameEs || null, s: c.set, cn: c.cn, q: it.qty, f: !!it.foil, l: it.lang, c: it.cond, p: p ?? null, r: !!it.rev};
+  })};
+  const txt = JSON.stringify(data);
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  if (!ok) { $('copyWrap').classList.remove('hidden'); $('copyBox').value = txt; $('copyBox').focus(); $('copyBox').select(); }
+  else $('copyWrap').classList.add('hidden');
+  const n = pend.reduce((s, x) => s + x.qty, 0);
+  for (const it of pend) it.sent = Date.now();
+  save(); renderList();
+  toast(`${ok ? 'Copiadas' : 'Listas para copiar'} ${n} cartas. Pégalas en «Mi colección» del constructor${unk ? ` · ${unk} sin reconocer no van` : ''}`,
+    () => { for (const it of pend) delete it.sent; save(); renderList(); });
+};
+$('btnSentClear').onclick = () => {
+  const backup = items; items = items.filter(x => !x.sent); save(); renderList();
+  toast('Quitadas de la lista las ya enviadas', () => { items = backup; save(); renderList(); });
 };
 $('btnClear').onclick = () => {
   if (!items.length) return;

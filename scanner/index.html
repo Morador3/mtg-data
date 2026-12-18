@@ -79,7 +79,8 @@ nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color
 .row .m{color:var(--mute);font-size:13px}
 .row .p{text-align:right;font:600 16px Outfit,sans-serif}
 .row .p small{display:block;font:400 12px Inter;color:var(--mute)}
-.row.hi{border-color:var(--acc)}.row.rev{border-color:var(--warn)}
+.row.hi{border-color:var(--acc)}.row.rev{border-color:var(--warn)}.row.sent{opacity:.5}
+#copyBox{width:100%;min-height:90px;margin:8px 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.3 monospace}
 .empty{color:var(--mute);text-align:center;padding:40px 10px}
 
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(420px,92vw)}
@@ -147,10 +148,13 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
   <div class="tools">
     <label class="opts" style="color:var(--mute);font-size:14px">Destacar desde <input id="minEur" type="number" inputmode="decimal" step="0.5" value="1" style="width:80px"> €</label>
     <select id="sort"><option value="new">Más recientes</option><option value="eur">Más caras</option><option value="name">Nombre</option></select>
-    <button id="btnCsv" class="pri">Exportar CSV</button>
+    <button id="btnSend" class="pri">Copiar para el constructor</button>
+    <button id="btnCsv">Exportar CSV</button>
+    <button id="btnSentClear" class="hidden">Quitar las ya enviadas</button>
     <button id="btnClear">Vaciar lista</button>
     <label class="opts" style="color:var(--mute);font-size:14px"><input type="checkbox" id="onlyRev" style="width:22px;height:22px;min-height:0;accent-color:var(--acc)"> Solo por revisar <b id="revInfo" style="color:var(--warn)"></b></label>
   </div>
+  <div id="copyWrap" class="hidden"><p style="color:var(--mute);font-size:14px;margin:0">No se ha podido copiar solo. Mantén pulsado el texto, «Seleccionar todo» y «Copiar»:</p><textarea id="copyBox" readonly></textarea></div>
   <div class="rows" id="rows"></div>
 </main>
 
