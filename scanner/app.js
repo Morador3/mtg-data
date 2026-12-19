@@ -220,21 +220,33 @@ async function identify(card) {
   return {none: true};
 }
 
+// =================== interfaz ===================
+function safeGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('No se pudo guardar en el móvil: ' + e.message); return false; } }
+const CONDS = ['NM', 'EX', 'GD', 'LP', 'PL', 'PO'], LANGS_UI = ['es', 'en', 'otro'];
+const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true, cont: false, sound: true, gs: 86, gx: 0, gy: 0, calDone: false, lotes: [], lote: ''}, safeGet(PREFS) || {});
+const qs = {foil: false, lang: prefs.lang, cond: prefs.cond};   // interruptores rápidos de la cámara
+const savePrefs = () => safeSet(PREFS, prefs);
+function setStatus(t) { $('status').textContent = t; }
+
 // ---------- cámara y captura automática ----------
 const video = $('video'), guide = $('guide');
-let stream = null, paused = false, busy = false, track = null;
+let stream = null, paused = false, busy = false, track = null, ticker = null;
 let prevSample = null, steadyTicks = 0, armed = true, lastCap = null;
 const smp = document.createElement('canvas'); smp.width = 24; smp.height = 34;
 const sctx = smp.getContext('2d', {willReadFrequently: true});
 
 function guideRect() {
-  const vw = video.videoWidth, vh = video.videoHeight, el = video.getBoundingClientRect();
+  const vw = video.videoWidth || 1, vh = video.videoHeight || 1, el = video.getBoundingClientRect();
   const sc = Math.max(el.width / vw, el.height / vh); // object-fit: cover
   const ox = (el.width - vw * sc) / 2, oy = (el.height - vh * sc) / 2;
+  // el marco vive en la zona libre entre la barra de arriba y los controles de abajo
+  const top = 64, bottom = 270, avail = Math.max(120, el.height - top - bottom);
   const size = (prefs.gs || 86) / 100;
-  let gh = el.height * size, gw = gh * CARD_RATIO;
-  if (gw > el.width * 0.98) { gw = el.width * 0.98; gh = gw / CARD_RATIO; }
-  const gx = (el.width - gw) / 2 + (prefs.gx || 0) / 100 * el.width, gy = (el.height - gh) / 2 + (prefs.gy || 0) / 100 * el.height;
+  let gh = Math.min(avail * size, el.height * 0.96), gw = gh * CARD_RATIO;
+  if (gw > el.width * 0.96) { gw = el.width * 0.96; gh = gw / CARD_RATIO; }
+  const gx = (el.width - gw) / 2 + (prefs.gx || 0) / 100 * el.width;
+  const gy = top + (avail - gh) / 2 + (prefs.gy || 0) / 100 * el.height;
   Object.assign(guide.style, {left: gx + 'px', top: gy + 'px', width: gw + 'px', height: gh + 'px'});
   return {sx: (gx - ox) / sc, sy: (gy - oy) / sc, sw: gw / sc, sh: gh / sc};
 }
@@ -250,11 +262,11 @@ function sample() {
 function diff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 
 function tick() {
-  if (!stream || paused || busy || video.readyState < 2) return;
+  if (!stream || paused || busy || video.readyState < 2 || !$('cal').classList.contains('hidden') || view !== 'scan' || sheetOpen) return;
   const s = sample();
   const motion = prevSample ? diff(s.g, prevSample.g) : 99;
   prevSample = s;
-  if (s.sd < 18 || motion > 22) { armed = true; steadyTicks = 0; guide.className = 'guide'; if (!busy) setStatus(s.sd < 18 ? 'Pon una carta dentro del marco' : 'Quieta…'); return; }
+  if (s.sd < 18 || motion > 22) { armed = true; steadyTicks = 0; guide.className = 'guide'; setStatus(s.sd < 18 ? 'Pon una carta dentro del marco' : 'Quieta…'); return; }
   if (!armed) { guide.className = 'guide'; return; }
   steadyTicks = motion < 5 ? steadyTicks + 1 : 0;
   guide.className = steadyTicks ? 'guide steady' : 'guide';
@@ -273,31 +285,38 @@ async function capture() {
   card.height = Math.min(1000, Math.round(r.sh)); card.width = Math.round(card.height * CARD_RATIO);
   card.getContext('2d').drawImage(video, r.sx, r.sy, r.sw, r.sh, 0, 0, card.width, card.height);
   guide.className = 'guide hit';
-  try {
-    const res = await identify(card);
-    handleResult(res, card);
-  } catch (e) {
-    console.error(e); setStatus('Error al reconocer: ' + e.message);
-  }
+  try { handleResult(await identify(card), card); }
+  catch (e) { console.error(e); setStatus('Error al reconocer: ' + e.message); }
   busy = false;
 }
 
 async function startCam() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}}, audio: false});
-  } catch (e) { setStatus('No se pudo abrir la cámara: ' + e.message); return; }
+  } catch (e) { $('start').querySelector('p').textContent = 'No se pudo abrir la cámara: ' + e.message + '. Revisa el permiso de cámara del navegador.'; return; }
   video.srcObject = stream; await video.play();
   track = stream.getVideoTracks()[0];
   const caps = track.getCapabilities?.() || {};
   if (caps.torch) $('btnTorch').classList.remove('hidden');
-  $('btnStart').classList.add('hidden');
+  $('start').classList.add('hidden');
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   keepAwake();
-  setStatus('Pon una carta dentro del marco');
-  setInterval(tick, 120);
+  guideRect(); setStatus('Pon una carta dentro del marco');
+  ticker = ticker || setInterval(tick, 120);
+  if (!prefs.calDone) openCal(true);
 }
 
-// pantalla encendida y avisos sonoros (para el modo manos libres)
+// tocar la imagen para enfocar
+$('vScan').addEventListener('click', async e => {
+  if (!stream || e.target !== video && e.target !== guide && e.target.id !== 'vScan') return;
+  const r = video.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  const f = document.createElement('div'); f.className = 'focus'; f.style.left = e.clientX - r.left + 'px'; f.style.top = e.clientY - r.top + 'px';
+  $('vScan').append(f); setTimeout(() => f.remove(), 800);
+  try { await track.applyConstraints({advanced: [{pointsOfInterest: [{x, y}], focusMode: 'single-shot'}]}); }
+  catch (err) { try { await track.applyConstraints({advanced: [{focusMode: 'continuous'}]}); } catch (e2) {} }
+});
+
+// pantalla encendida y avisos sonoros
 let audio = null, wake = null;
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (stream && document.visibilityState === 'visible') keepAwake(); });
@@ -312,28 +331,48 @@ function beep(kind) {
   }
 }
 
-// ---------- resultado ----------
-const prefs = Object.assign({lang: 'es', cond: 'NM', auto: true, cont: false, sound: true, gs: 86, gx: 0, gy: 0}, safeGet(PREFS) || {});
-// calibración del marco
+// ---------- calibración guiada ----------
 const calIds = {calSize: 'gs', calX: 'gx', calY: 'gy'};
 for (const [id, key] of Object.entries(calIds)) {
   $(id).value = prefs[key];
-  $(id).addEventListener('input', () => { prefs[key] = +$(id).value; safeSet(PREFS, prefs); calText(); if (stream) guideRect(); });
+  $(id).addEventListener('input', () => { prefs[key] = +$(id).value; savePrefs(); calInfo(); if (stream) guideRect(); });
 }
-function calText() { $('calVal').textContent = `Tamaño ${prefs.gs} % · horizontal ${prefs.gx} · vertical ${prefs.gy}`; }
-calText();
-$('btnCal').onclick = () => $('cal').classList.toggle('hidden');
-$('calOk').onclick = () => $('cal').classList.add('hidden');
-$('calReset').onclick = () => { Object.assign(prefs, {gs: 86, gx: 0, gy: 0}); for (const [id, key] of Object.entries(calIds)) $(id).value = prefs[key]; safeSet(PREFS, prefs); calText(); if (stream) guideRect(); };
-$('optLang').value = prefs.lang; $('optCond').value = prefs.cond; $('optAuto').checked = prefs.auto;
-$('optCont').checked = prefs.cont; $('optSound').checked = prefs.sound;
-for (const id of ['optLang', 'optCond', 'optAuto', 'optCont', 'optSound']) $(id).addEventListener('change', () => {
-  prefs.lang = $('optLang').value; prefs.cond = $('optCond').value; prefs.auto = $('optAuto').checked;
-  prefs.cont = $('optCont').checked; prefs.sound = $('optSound').checked; safeSet(PREFS, prefs);
-});
+function calInfo() { $('calInfo').textContent = `Tamaño ${prefs.gs} % · horizontal ${prefs.gx} · vertical ${prefs.gy}`; }
+function openCal(first) {
+  $('calT').textContent = first ? 'Primero, ajusta el marco' : 'Calibrar el marco';
+  $('calP').textContent = first ? 'Pon el móvil en su sitio (o en tu soporte) con una carta debajo. Mueve los controles hasta que el marco coincida con el borde de la carta. Solo hay que hacerlo una vez.' : 'Mueve los controles hasta que el marco coincida con el borde de la carta.';
+  $('cal').classList.remove('hidden'); show('scan');
+}
+$('calOk').onclick = () => { $('cal').classList.add('hidden'); prefs.calDone = true; savePrefs(); toast('Marco guardado'); };
+$('calReset').onclick = () => { Object.assign(prefs, {gs: 86, gx: 0, gy: 0}); for (const [id, key] of Object.entries(calIds)) $(id).value = prefs[key]; savePrefs(); calInfo(); if (stream) guideRect(); };
+$('btnCal').onclick = () => { if (!stream) startCam().then(() => openCal(false)); else openCal(false); };
+calInfo();
 
-function setStatus(t) { $('status').textContent = t; }
-const UNKNOWN = {id: null, name: '(sin reconocer)', set: '', setName: '', cn: '', eur: null, eurFoil: null, rarity: '', cm: null, fin: 'n', year: ''};
+// ---------- interruptores rápidos ----------
+const langTxt = l => l === 'otro' ? 'Otro' : l.toUpperCase();
+function renderQuick() {
+  $('qFoil').setAttribute('aria-pressed', qs.foil); $('qLang').textContent = langTxt(qs.lang); $('qCond').textContent = qs.cond;
+  $('modeTxt').textContent = prefs.cont ? 'Manos libres' : 'Auto';
+  $('btnShot').classList.toggle('auto', prefs.cont);
+  $('loteName').textContent = prefs.lote || 'Sin lote';
+}
+$('qFoil').onclick = () => { qs.foil = !qs.foil; renderQuick(); };
+$('qLang').onclick = () => { qs.lang = LANGS_UI[(LANGS_UI.indexOf(qs.lang) + 1) % LANGS_UI.length]; renderQuick(); };
+$('qCond').onclick = () => { qs.cond = CONDS[(CONDS.indexOf(qs.cond) + 1) % CONDS.length]; renderQuick(); };
+$('btnPause').onclick = () => { paused = !paused; $('btnPause').setAttribute('aria-pressed', paused); setStatus(paused ? 'En pausa' : 'Pon una carta dentro del marco'); };
+let torchOn = false;
+$('btnTorch').onclick = async () => { torchOn = !torchOn; try { await track.applyConstraints({advanced: [{torch: torchOn}]}); $('btnTorch').setAttribute('aria-pressed', torchOn); } catch (e) { toast('Esta cámara no deja encender la luz'); } };
+$('btnShot').onclick = () => { if (!stream) return startCam(); armed = true; lastCap = null; capture(); };
+$('btnStart').onclick = startCam;
+$('btnUndo').onclick = () => {
+  const it = [...items].sort((a, b) => b.t - a.t)[0];
+  if (!it) return toast('No hay nada que deshacer');
+  const c = cardInfo(it.i); removeItem(it.k); renderAll(); toast(`Quitada: ${dn(c, it.lang)}`);
+};
+addEventListener('resize', () => stream && guideRect());
+
+// ---------- datos de carta ----------
+const UNKNOWN = {id: null, name: '(sin reconocer)', nameEs: null, set: '', setName: '', cn: '', eur: null, eurFoil: null, rarity: '', cm: null, fin: 'n', year: '', icon: ''};
 function cardInfo(i) {
   if (i === undefined || i === null || !DB.cards[i]) return UNKNOWN;
   const c = DB.cards[i], s = DB.sets[c[2]] || [c[2]];
@@ -342,97 +381,17 @@ function cardInfo(i) {
 const dn = (c, lang) => (lang === 'es' && c.nameEs) || c.name;
 const icon = c => c.icon ? `<img class="si" src="${esc(c.icon)}" alt="">` : '';
 function unitPrice(it) { const c = cardInfo(it.i); return it.foil ? (c.eurFoil ?? c.eur) : (c.eur ?? c.eurFoil); }
-const pickLang = res => res.lang ? (['es', 'en'].includes(res.lang) ? res.lang : 'otro') : prefs.lang;
+const pickLang = res => res && res.lang ? (['es', 'en'].includes(res.lang) ? res.lang : 'otro') : qs.lang;
 function thumb(card) {
   const t = document.createElement('canvas'); t.width = 150; t.height = Math.round(150 / CARD_RATIO);
   t.getContext('2d').drawImage(card, 0, 0, t.width, t.height);
   return t.toDataURL('image/jpeg', 0.6);
 }
-
-// "resolving": elemento de la lista al que se le está eligiendo la versión correcta
-let resolving = null;
-function choose(i, res, via) {
-  if (resolving) {
-    const it = resolving; resolving = null;
-    it.id = DB.cards[i][0]; it.i = i; delete it.rev; delete it.alts; delete it.th;
-    const c = DB.cards[i]; if (c[10] === 'f' || c[10] === 'e') it.foil = true;
-    save(); toast(`${dn(cardInfo(i), it.lang)} corregida`); $('result').innerHTML = ''; show('list'); return;
-  }
-  showAdded(addItem(i, pickLang(res || {})), {via});
-}
-
-function handleResult(res, card) {
-  const box = $('result');
-  if (prefs.cont) { // manos libres: nunca se para a preguntar
-    if (res.none) {
-      const it = addUnknown(card);
-      box.innerHTML = `<div class="result"><img src="${it.th}" alt=""><div><h2>Sin reconocer</h2><span class="tag warn">Guardada para revisar</span></div></div>`;
-      setStatus('Sin reconocer · guardada para revisar'); beep('bad'); return;
-    }
-    const alts = res.choices || [res.pick];
-    const sure = !res.choices && res.sure;
-    const it = addItem(alts[0], pickLang(res), sure ? null : {alts: [...new Set(alts)].slice(0, 24), th: thumb(card)});
-    showAdded(it, res); beep(sure ? 'ok' : 'warn'); return;
-  }
-  if (res.none) {
-    box.innerHTML = `<div class="picker"><p>No la he reconocido. Prueba con más luz, sin reflejos y la carta bien encajada en el marco, o búscala por nombre abajo.</p></div>`;
-    setStatus('Sin reconocer'); beep('bad'); return;
-  }
-  if (res.choices) { beep('warn'); showChoices(res.choices, res, `Hay ${res.choices.length} versiones posibles (por ${res.via}). Elige la tuya:`); return; }
-  if (res.sure || !prefs.auto) { const it = addItem(res.pick, pickLang(res)); showAdded(it, res); beep('ok'); }
-  else { beep('warn'); showChoices([res.pick], res, 'No estoy del todo seguro. ¿Es esta?'); }
-}
-
-function showAdded(it, res) {
-  const c = cardInfo(it.i), p = unitPrice(it);
-  $('result').innerHTML = `<div class="result">
-    <img src="${img(c.id)}" alt="">
-    <div><h2>${esc(dn(c, it.lang))}</h2>
-      <div class="meta">${icon(c)}${esc(c.setName)} · #${esc(c.cn)} · ${esc(c.year)}</div>
-      <div class="price">${eur(p)}${it.foil ? ' <span class="tag">foil</span>' : ''}</div>
-      ${it.rev ? '<span class="tag warn">Para revisar</span>' : '<span class="tag ok">Añadida</span>'}<span class="tag">por ${esc(res.via)}</span>
-      <div class="acts"><button id="rUndo">Deshacer</button><button id="rOther">Otra versión</button><button id="rEdit">Editar</button></div>
-    </div></div>`;
-  setStatus(`${dn(c, it.lang)}${it.rev ? ' (revisar)' : ''} · ${eur(p)}`);
-  $('rUndo').onclick = () => { removeItem(it.k); $('result').innerHTML = ''; setStatus('Quitada. Pon otra carta'); };
-  $('rOther').onclick = () => { removeItem(it.k); showChoices(sameName(it.i), res, 'Elige la versión correcta:'); };
-  $('rEdit').onclick = () => openEdit(it.k);
-}
-function sameName(i) { return byName.get(norm(DB.cards[i][1])) || [i]; }
-
-function choiceHTML(list) {
-  return list.slice(0, 60).map(i => { const c = cardInfo(i); return `<button data-i="${i}">
-    <img loading="lazy" src="${img(c.id)}" alt=""><b>${icon(c)}${esc(c.setName)}</b><span>${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</span><span>${eur(c.eur ?? c.eurFoil)}</span></button>`; }).join('');
-}
-function showChoices(list, res, msg, photo) {
-  list = [...new Set(list)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
-  $('result').innerHTML = `<div class="picker">${photo ? `<img src="${photo}" alt="" style="width:120px;border-radius:6px;display:block;margin-bottom:8px">` : ''}<p>${esc(msg)}</p><div class="choices" id="ch">${choiceHTML(list)}</div>
-    <div class="acts" style="margin-top:10px">${list.length ? '<button id="chAll">Ver todas las versiones de esta carta</button>' : ''}<button id="chNo">Buscar por nombre</button></div></div>`;
-  setStatus('Elige la versión');
-  $('ch').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) choose(+b.dataset.i, res, 'elección manual'); };
-  if (list.length) $('chAll').onclick = () => showChoices(sameName(list[0]), res, 'Todas las versiones:', photo);
-  $('chNo').onclick = () => { $('q').focus(); $('q').scrollIntoView({block: 'center'}); };
-}
-
-$('btnQ').onclick = () => {
-  const k = norm($('q').value); if (k.length < 2) return;
-  let hits = byName.get(k);
-  if (!hits) { hits = []; for (const [n, a] of byName) if (n.includes(k)) { hits.push(...a); if (hits.length > 120) break; } }
-  hits = [...new Set(hits)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
-  $('qres').innerHTML = hits.length ? choiceHTML(hits) : '<p>Sin resultados.</p>';
-};
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnQ').click(); });
-$('qres').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { choose(+b.dataset.i, {}, 'búsqueda'); $('qres').innerHTML = ''; $('q').value = ''; } };
+const picOf = it => { const c = cardInfo(it.i); return c.id ? img(c.id) : (it.th || ''); };
 
 // ---------- lista ----------
-function safeGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-function safeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('No se pudo guardar en el móvil: ' + e.message); return false; } }
-// {k, id|null, i?, qty, foil, lang, cond, t, rev?, alts?: [ids], th?: miniatura}
-let items = safeGet(STORE) || [];
-function save() {
-  safeSet(STORE, items.map(({i, alts, ...r}) => alts ? {...r, alts: alts.map(a => DB.cards[a][0])} : r));
-  $('count').textContent = items.reduce((s, x) => s + x.qty, 0);
-}
+let items = safeGet(STORE) || []; // {k, id|null, i?, qty, foil, lang, cond, lote, t, rev?, alts?, th?, sent?}
+function save() { safeSet(STORE, items.map(({i, alts, ...r}) => alts ? {...r, alts: alts.map(a => DB.cards[a]?.[0]).filter(Boolean)} : r)); }
 function relink() {
   const byId = new Map(DB.cards.map((c, i) => [c[0], i]));
   items = items.filter(x => {
@@ -444,72 +403,196 @@ function relink() {
 const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function addItem(i, lang, review) {
   const c = DB.cards[i];
-  const foil = $('optFoil').checked || c[10] === 'f' || c[10] === 'e';
-  const cond = prefs.cond;
-  let it = !review && items.find(x => x.id === c[0] && !x.rev && !x.sent && x.foil === foil && x.lang === lang && x.cond === cond);
+  const foil = qs.foil || c[10] === 'f' || c[10] === 'e';
+  const cond = qs.cond, lote = prefs.lote || '';
+  let it = !review && items.find(x => x.id === c[0] && !x.rev && !x.sent && x.foil === foil && x.lang === lang && x.cond === cond && (x.lote || '') === lote);
   if (it) { it.qty++; it.t = Date.now(); }
-  else { it = {k: newKey(), id: c[0], i, qty: 1, foil, lang, cond, t: Date.now()}; if (review) Object.assign(it, {rev: true}, review); items.push(it); }
+  else { it = {k: newKey(), id: c[0], i, qty: 1, foil, lang, cond, lote, t: Date.now()}; if (review) Object.assign(it, {rev: true}, review); items.push(it); }
   save(); return it;
 }
 function addUnknown(card) {
-  const it = {k: newKey(), id: null, qty: 1, foil: $('optFoil').checked, lang: prefs.lang, cond: prefs.cond, t: Date.now(), rev: true, alts: [], th: thumb(card)};
+  const it = {k: newKey(), id: null, qty: 1, foil: qs.foil, lang: qs.lang, cond: qs.cond, lote: prefs.lote || '', t: Date.now(), rev: true, alts: [], th: thumb(card)};
   items.push(it); save(); return it;
 }
 function removeItem(k) { const it = items.find(x => x.k === k); if (!it) return; if (it.qty > 1) it.qty--; else items = items.filter(x => x !== it); save(); }
-function resolve(it) {
-  resolving = it; show('scan');
-  showChoices(it.alts || [], {}, it.id ? 'Elige la versión correcta:' : 'No se reconoció. Búscala por nombre:', it.th);
-  $('result').scrollIntoView({block: 'start'});
+function sameName(i) { return byName.get(norm(DB.cards[i][1])) || [i]; }
+
+// ---------- resultado del reconocimiento ----------
+let lastAddedK = null;
+function handleResult(res, card) {
+  if (prefs.cont) { // manos libres: nunca se para a preguntar
+    if (res.none) { addUnknown(card); setStatus('Sin reconocer · guardada para revisar'); beep('bad'); renderAll(true); return; }
+    const alts = res.choices || [res.pick], sure = !res.choices && res.sure;
+    const it = addItem(alts[0], pickLang(res), sure ? null : {alts: [...new Set(alts)].slice(0, 24), th: thumb(card)});
+    added(it, res); beep(sure ? 'ok' : 'warn'); return;
+  }
+  if (res.none) { setStatus('No la reconozco: prueba con más luz o búscala'); beep('bad'); openSearch(null, thumb(card)); return; }
+  if (res.choices) { beep('warn'); openChoices(res.choices, `Hay ${res.choices.length} versiones posibles. Elige la tuya:`, {res, photo: thumb(card)}); return; }
+  if (res.sure || !prefs.auto) { added(addItem(res.pick, pickLang(res)), res); beep('ok'); }
+  else { beep('warn'); openChoices([res.pick], 'No estoy del todo seguro. ¿Es esta?', {res, photo: thumb(card)}); }
+}
+function added(it, res) {
+  const c = cardInfo(it.i);
+  lastAddedK = it.k;
+  setStatus(`${dn(c, it.lang)}${it.rev ? ' · revisar' : ''} · ${eur(unitPrice(it))}`);
+  renderAll(true);
 }
 
+// ---------- hoja inferior ----------
+let sheetOpen = false, sheetClose = null;
+function openSheet(html, onClose) {
+  $('sheetBody').innerHTML = `<button class="ib ghost" id="sheetX" aria-label="Cerrar" style="position:absolute;top:6px;right:8px;font-size:22px">×</button>` + html; $('sheetX').onclick = closeSheet; $('sheet').classList.add('on'); $('veil').classList.add('on'); sheetOpen = true; sheetClose = onClose || null;
+  $('sheetBody').scrollTop = 0;
+}
+function closeSheet() { $('sheet').classList.remove('on'); $('veil').classList.remove('on'); sheetOpen = false; const f = sheetClose; sheetClose = null; f?.(); }
+$('veil').onclick = closeSheet;
+// arrastrar la hoja hacia abajo para cerrarla
+{ let y0 = null; const g = $('sheet').querySelector('.grab');
+  $('sheet').addEventListener('touchstart', e => { if (e.target === g || $('sheetBody').scrollTop <= 0) y0 = e.touches[0].clientY; }, {passive: true});
+  $('sheet').addEventListener('touchmove', e => { if (y0 == null) return; const d = e.touches[0].clientY - y0; if (d > 0) $('sheet').style.transform = `translateY(${d}px)`; }, {passive: true});
+  $('sheet').addEventListener('touchend', e => { if (y0 == null) return; const d = (e.changedTouches[0].clientY - y0); $('sheet').style.transform = ''; y0 = null; if (d > 90) closeSheet(); }); }
+
+function choiceHTML(list) {
+  return list.slice(0, 60).map(i => { const c = cardInfo(i); return `<button data-i="${i}">
+    <img loading="lazy" src="${img(c.id)}" alt=""><b>${icon(c)}${esc(c.setName)}</b><span>${esc(c.set.toUpperCase())} #${esc(c.cn)} · ${esc(c.year)}</span><span>${eur(c.eur ?? c.eurFoil)}</span></button>`; }).join('');
+}
+// elegir versión: para una carta nueva (res) o para corregir una de la lista (fix)
+function openChoices(list, msg, {res, photo, fix} = {}) {
+  list = [...new Set(list)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
+  openSheet(`${photo ? `<img src="${photo}" alt="" style="width:96px;border-radius:6px;display:block;margin-bottom:8px">` : ''}
+    <h2 style="font-size:20px">${esc(msg)}</h2>
+    <div class="choices" id="ch" style="margin-top:12px">${choiceHTML(list)}</div>
+    <div class="acts" style="margin-top:12px">${list.length ? '<button id="chAll">Todas las versiones</button>' : ''}</div>
+    <div class="search"><input id="q" placeholder="Buscar por nombre (español o inglés)" autocomplete="off"><button id="btnQ">Buscar</button></div>
+    <div class="choices" id="qres"></div>`);
+  const pickIt = i => {
+    if (fix) { const it = fix; const c = DB.cards[i]; it.id = c[0]; it.i = i; delete it.rev; delete it.alts; delete it.th; if (c[10] === 'f' || c[10] === 'e') it.foil = true; save(); closeSheet(); renderAll(); toast(`${dn(cardInfo(i), it.lang)} corregida`); return; }
+    closeSheet(); added(addItem(i, pickLang(res)), res || {via: 'elección manual'}); beep('ok');
+  };
+  $('ch').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) pickIt(+b.dataset.i); };
+  $('qres').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) pickIt(+b.dataset.i); };
+  $('chAll')?.addEventListener('click', () => { $('ch').innerHTML = choiceHTML([...new Set(sameName(list[0]))].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''))); });
+  const doQ = () => {
+    const k = norm($('q').value); if (k.length < 2) return;
+    let hits = byName.get(k);
+    if (!hits) { hits = []; for (const [n, a] of byName) if (n.includes(k)) { hits.push(...a); if (hits.length > 120) break; } }
+    hits = [...new Set(hits)].sort((a, b) => (cardInfo(a).year || '').localeCompare(cardInfo(b).year || ''));
+    $('qres').innerHTML = hits.length ? choiceHTML(hits) : '<p class="note">Sin resultados.</p>';
+  };
+  $('btnQ').onclick = doQ; $('q').addEventListener('keydown', e => { if (e.key === 'Enter') doQ(); });
+  if (!list.length) setTimeout(() => $('q').focus(), 300);
+}
+const openSearch = (fix, photo) => openChoices([], fix ? 'No se reconoció. Búscala por nombre:' : 'No la reconozco. Búscala por nombre:', {fix, photo});
+
+// ficha de una carta de la lista: cantidad, foil, idioma, estado, lote, versión, borrar
+function openItem(k) {
+  const it = items.find(x => x.k === k); if (!it) return;
+  const c = cardInfo(it.i);
+  const segs = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button data-v="${esc(v)}" aria-pressed="${v === cur}">${esc(t)}</button>`).join('')}</div>`;
+  openSheet(`<div class="det"><img src="${esc(picOf(it))}" alt="">
+      <div><h2>${esc(dn(c, it.lang))}</h2><div class="m">${c.id ? `${icon(c)}${esc(c.setName)} · #${esc(c.cn)} · ${esc(c.year)}` : 'Sin reconocer'}</div>
+      <div class="p" id="iP">${eur(unitPrice(it))}</div>${it.rev ? '<p class="note" style="color:var(--warn)">Por revisar: confirma la versión.</p>' : ''}${it.sent ? '<p class="note">Ya enviada al constructor.</p>' : ''}</div></div>
+    <div class="fields">
+      <div>Cantidad<div class="step"><button id="iM">−</button><b id="iQ">${it.qty}</b><button id="iPl">+</button></div></div>
+      <div>Foil${segs('iF', [['0', 'No'], ['1', '✦ Sí']], it.foil ? '1' : '0')}</div>
+      <div>Idioma${segs('iL', LANGS_UI.map(l => [l, langTxt(l)]), it.lang)}</div>
+      <div>Estado<select id="iC">${CONDS.map(x => `<option${x === it.cond ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div style="grid-column:1/-1">Lote<select id="iLo"><option value="">Sin lote</option>${prefs.lotes.map(l => `<option${l === it.lote ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+    </div>
+    <div class="acts"><button class="pri" id="iVer">${it.rev ? 'Confirmar versión' : 'Cambiar versión'}</button><span class="sp"></span><button id="iDel" style="color:var(--bad)">Borrar</button></div>`, () => renderAll());
+  const upd = () => { save(); $('iQ').textContent = it.qty; $('iP').textContent = eur(unitPrice(it)); };
+  $('iM').onclick = () => { if (it.qty > 1) { it.qty--; upd(); } };
+  $('iPl').onclick = () => { it.qty++; upd(); };
+  const seg = (id, fn) => $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); upd(); };
+  seg('iF', v => it.foil = v === '1'); seg('iL', v => it.lang = v);
+  $('iC').onchange = () => { it.cond = $('iC').value; save(); };
+  $('iLo').onchange = () => { it.lote = $('iLo').value; save(); };
+  $('iVer').onclick = () => { const alts = it.alts && it.alts.length ? it.alts : (it.i !== undefined ? sameName(it.i) : []); closeSheet(); if (alts.length) openChoices(alts, it.rev ? '¿Cuál es la tuya?' : 'Elige la versión correcta:', {fix: it, photo: it.th}); else openSearch(it, it.th); };
+  $('iDel').onclick = () => { const bk = [...items]; items = items.filter(x => x !== it); save(); closeSheet(); renderAll(); toast('Borrada', () => { items = bk; save(); renderAll(); }); };
+}
+
+// ---------- tira de últimas cartas (deslizar hacia arriba para borrar; de lado se desplaza la tira) ----------
+function renderStrip(anim) {
+  const last = [...items].sort((a, b) => b.t - a.t).slice(0, 12);
+  $('strip').innerHTML = last.map((it, n) => { const c = cardInfo(it.i);
+    return `<button class="sc${it.rev ? ' rev' : ''}${anim && n === 0 ? ' new' : ''}" data-k="${esc(it.k)}">${it.rev ? '<span class="tg">revisar</span>' : ''}<img src="${esc(picOf(it))}" alt="">
+      <span><span class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(dn(c, it.lang))}</span><span class="m">${c.id ? icon(c) + esc(c.set.toUpperCase()) + ' #' + esc(c.cn) : 'sin reconocer'}${it.foil ? ' · ✦' : ''}</span><span class="p">${eur(unitPrice(it))}</span></span></button>`; }).join('');
+}
+{ let sy = null, sx0 = null, el = null, moved = false;
+  $('strip').addEventListener('pointerdown', e => { el = e.target.closest('.sc'); sy = e.clientY; sx0 = e.clientX; moved = false; });
+  $('strip').addEventListener('pointermove', e => { if (!el || sy == null) return; const d = e.clientY - sy; if (Math.abs(e.clientX - sx0) > 14 && !moved) { el = null; return; } if (d < -12) { moved = true; el.style.transform = `translateY(${d}px)`; el.style.opacity = Math.max(.2, 1 + d / 120); } });
+  const end = e => { if (!el) return; const d = e.clientY - sy, k = el.dataset.k;
+    if (moved && d < -60) { const bk = [...items]; items = items.filter(x => x.k !== k); save(); renderAll(); toast('Borrada', () => { items = bk; save(); renderAll(); }); }
+    else { el.style.transform = ''; el.style.opacity = ''; if (!moved) openItem(k); }
+    el = null; sx = null; };
+  $('strip').addEventListener('pointerup', end); $('strip').addEventListener('pointercancel', () => { if (el) { el.style.transform = ''; el.style.opacity = ''; } el = null; }); }
+
+// ---------- vista Lista ----------
+const LF = {rev: false, new: false}; let selMode = false; const selected = new Set();
 function renderList() {
-  const min = parseFloat($('minEur').value) || 0, sort = $('sort').value, onlyRev = $('onlyRev').checked;
+  const q = norm($('lq').value || ''), grp = $('lgroup').value, sort = $('lsort').value, lo = $('lLote').value;
   const all = items.map(it => ({it, c: cardInfo(it.i), p: unitPrice(it)}));
-  const nRev = all.filter(r => r.it.rev).length;
-  $('revInfo').textContent = nRev ? `${nRev} por revisar` : '';
-  $('btnSentClear').classList.toggle('hidden', !items.some(x => x.sent));
-  const rows = onlyRev ? all.filter(r => r.it.rev) : all;
+  const nRev = all.filter(r => r.it.rev).length; $('revN').textContent = nRev ? `(${nRev})` : '';
+  let rows = all.filter(r => (!LF.rev || r.it.rev) && (!LF.new || !r.it.sent) && (!lo || (r.it.lote || '') === (lo === '__none' ? '' : lo))
+    && (!q || norm(`${r.c.name} ${r.c.nameEs || ''} ${r.c.setName} ${r.c.set}`).includes(q)));
   rows.sort(sort === 'eur' ? (a, b) => (b.p || 0) - (a.p || 0) : sort === 'name' ? (a, b) => dn(a.c, a.it.lang).localeCompare(dn(b.c, b.it.lang)) : (a, b) => b.it.t - a.it.t);
-  const total = all.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = all.reduce((s, r) => s + r.it.qty, 0);
-  const sel = all.filter(r => (r.p || 0) >= min), selTot = sel.reduce((s, r) => s + r.p * r.it.qty, 0), selN = sel.reduce((s, r) => s + r.it.qty, 0);
-  $('total').textContent = eur(total);
-  $('sumTxt').textContent = `${n} cartas · ${selN} valen ${eur(min)} o más (${eur(selTot)})`;
-  $('rows').innerHTML = rows.length ? rows.map(({it, c, p}) => `<div class="row${it.sent ? ' sent' : it.rev ? ' rev' : (p || 0) >= min && min > 0 ? ' hi' : ''}" data-k="${esc(it.k)}">
-    <img loading="lazy" src="${it.th && !c.id ? it.th : img(c.id)}" alt="">
-    <div><div class="n">${it.qty > 1 ? it.qty + '× ' : ''}${esc(dn(c, it.lang))}</div>
-      <div class="m">${it.sent ? '<b style="color:var(--ok)">Enviada</b> · ' : ''}${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? icon(c) + esc(c.setName) + ' #' + esc(c.cn) + ' · ' : ''}${esc(it.lang.toUpperCase())} · ${esc(it.cond)}${it.foil ? ' · foil' : ''}</div></div>
-    <div class="p">${eur(p)}${it.qty > 1 ? `<small>${eur((p || 0) * it.qty)}</small>` : ''}</div></div>`).join('')
-    : `<p class="empty">${onlyRev ? 'No hay nada por revisar.' : 'Aún no has escaneado ninguna carta.'}</p>`;
+  const tot = rows.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0), n = rows.reduce((s, r) => s + r.it.qty, 0);
+  $('total').textContent = eur(tot);
+  $('sumTxt').textContent = `${n} cartas${rows.length !== all.length ? ` (de ${all.reduce((s, r) => s + r.it.qty, 0)})` : ''}`;
+  const keyOf = r => grp === 'set' ? (r.c.id ? `${r.c.setName}` : 'Sin reconocer') : grp === 'lote' ? (r.it.lote || 'Sin lote') : grp === 'eur' ? ((r.p || 0) >= 5 ? 'Más de 5 €' : (r.p || 0) >= 1 ? 'De 1 a 5 €' : 'Menos de 1 €') : '';
+  const groups = new Map(); for (const r of rows) { const k = keyOf(r); (groups.get(k) || groups.set(k, []).get(k)).push(r); }
+  if (grp === 'eur') { const o = ['Más de 5 €', 'De 1 a 5 €', 'Menos de 1 €']; [...groups.keys()].sort((a, b) => o.indexOf(a) - o.indexOf(b)).forEach(k => { const v = groups.get(k); groups.delete(k); groups.set(k, v); }); }
+  const rowH = ({it, c, p}) => `<div class="row${it.sent ? ' sent' : it.rev ? ' rev' : ''}" data-k="${esc(it.k)}">
+    <input type="checkbox" class="ck" ${selected.has(it.k) ? 'checked' : ''} aria-label="Seleccionar">
+    <img loading="lazy" src="${esc(picOf(it))}" alt="">
+    <div><div class="n">${esc(dn(c, it.lang))}</div>
+      <div class="m">${it.sent ? '<b style="color:var(--ok)">Enviada</b> · ' : ''}${it.rev ? '<b style="color:var(--warn)">Revisar</b> · ' : ''}${c.id ? icon(c) + esc(c.set.toUpperCase()) + ' #' + esc(c.cn) + ' · ' : ''}${esc(langTxt(it.lang))} · ${esc(it.cond)}${it.foil ? ' · ✦' : ''}${it.lote && grp !== 'lote' ? ' · 📦 ' + esc(it.lote) : ''}</div></div>
+    <div class="r"><span class="p">${eur((p || 0) * it.qty)}</span><span class="q"><button data-q="-1" aria-label="Una menos">−</button><b>${it.qty}</b><button data-q="1" aria-label="Una más">+</button></span></div></div>`;
+  $('rows').classList.toggle('sel', selMode);
+  $('rows').innerHTML = rows.length ? [...groups].map(([k, rs]) => (k ? `<div class="grp"><span>${esc(k)}</span><span>${rs.reduce((s, r) => s + r.it.qty, 0)} · ${eur(rs.reduce((s, r) => s + (r.p || 0) * r.it.qty, 0))}</span></div>` : '') + rs.map(rowH).join('')).join('')
+    : `<p class="empty">${items.length ? 'Nada coincide con estos filtros.' : 'Aún no has escaneado ninguna carta.'}</p>`;
+  $('selDel').textContent = `Borrar (${selected.size})`;
 }
-$('rows').onclick = e => { const r = e.target.closest('.row'); if (!r) return; const it = items.find(x => x.k === r.dataset.k); if (it?.rev) resolve(it); else if (it) openEdit(it.k); };
-$('minEur').oninput = renderList; $('sort').onchange = renderList; $('onlyRev').onchange = renderList;
-
-let editing = null;
-function openEdit(k) {
-  editing = items.find(x => x.k === k); if (!editing) return;
-  const c = cardInfo(editing.i);
-  $('dlgTitle').textContent = c.id ? `${dn(c, editing.lang)} (${c.set.toUpperCase()} #${c.cn})` : c.name;
-  $('dQty').value = editing.qty; $('dCond').value = editing.cond; $('dLang').value = editing.lang; $('dFoil').value = editing.foil ? '1' : '0';
-  $('dlg').showModal();
-}
-$('dOk').onclick = () => { if (editing) { editing.qty = Math.max(1, +$('dQty').value || 1); editing.cond = $('dCond').value; editing.lang = $('dLang').value; editing.foil = $('dFoil').value === '1'; save(); renderList(); } $('dlg').close(); };
-$('dDel').onclick = () => { if (editing) { items = items.filter(x => x !== editing); save(); renderList(); } $('dlg').close(); };
-$('dOtra').onclick = () => { if (!editing) return; const it = editing; $('dlg').close(); it.alts = it.i !== undefined ? sameName(it.i) : []; resolve(it); };
+$('rows').addEventListener('click', e => {
+  const r = e.target.closest('.row'); if (!r) return; const k = r.dataset.k, it = items.find(x => x.k === k); if (!it) return;
+  const qb = e.target.closest('[data-q]');
+  if (qb) { it.qty = Math.max(1, it.qty + Number(qb.dataset.q)); save(); renderAll(); return; }
+  if (selMode) { selected.has(k) ? selected.delete(k) : selected.add(k); renderList(); return; }
+  openItem(k);
+});
+$('lq').addEventListener('input', renderList); $('lgroup').onchange = renderList; $('lsort').onchange = renderList; $('lLote').onchange = renderList;
+document.querySelectorAll('.lfil [data-f]').forEach(b => b.onclick = () => { LF[b.dataset.f] = !LF[b.dataset.f]; b.setAttribute('aria-pressed', LF[b.dataset.f]); renderList(); });
+const setSel = on => { selMode = on; selected.clear(); $('fabMain').classList.toggle('hidden', on); $('fabSel').classList.toggle('hidden', !on); $('btnSel').textContent = on ? 'Listo' : 'Seleccionar'; renderList(); };
+$('btnSel').onclick = () => setSel(!selMode);
+$('selNo').onclick = () => setSel(false);
+$('selAll').onclick = () => { document.querySelectorAll('#rows .row').forEach(r => selected.add(r.dataset.k)); renderList(); };
+$('selDel').onclick = () => { if (!selected.size) return; const bk = [...items], n = selected.size; items = items.filter(x => !selected.has(x.k)); save(); setSel(false); renderAll(); toast(`${n} borradas`, () => { items = bk; save(); renderAll(); }); };
 
 function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-$('btnCsv').onclick = () => {
-  const head = ['Cantidad', 'Nombre', 'Nombre ES', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Precio unitario EUR', 'Precio total EUR', 'Revisar', 'Scryfall ID', 'Cardmarket ID', 'Fecha escaneo'];
+function exportCsv() {
+  const head = ['Cantidad', 'Nombre', 'Nombre ES', 'Edicion', 'Codigo edicion', 'Numero', 'Idioma', 'Foil', 'Estado', 'Lote', 'Precio unitario EUR', 'Precio total EUR', 'Revisar', 'Scryfall ID', 'Cardmarket ID', 'Fecha escaneo'];
   const lines = [head.join(',')];
   for (const it of items) {
     const c = cardInfo(it.i), p = unitPrice(it);
-    lines.push([it.qty, c.name, c.nameEs ?? '', c.setName, c.set.toUpperCase(), c.cn, it.lang, it.foil ? 'si' : 'no', it.cond,
+    lines.push([it.qty, c.name, c.nameEs ?? '', c.setName, c.set.toUpperCase(), c.cn, it.lang, it.foil ? 'si' : 'no', it.cond, it.lote || '',
       p ?? '', p != null ? (p * it.qty).toFixed(2) : '', it.rev ? 'si' : 'no', c.id ?? '', c.cm ?? '', new Date(it.t).toISOString()].map(csvCell).join(','));
   }
   const blob = new Blob(['\ufeff' + lines.join('\n')], {type: 'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `cartas_${new Date().toLocaleDateString('sv')}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('btnMore').onclick = () => {
+  const ns = items.filter(x => x.sent).length;
+  openSheet(`<h2 style="font-size:20px;margin-bottom:12px">Más opciones</h2><div style="display:grid;gap:8px">
+    <button id="mCsv">Exportar CSV</button>
+    <button id="mSent"${ns ? '' : ' disabled'}>Quitar las ya enviadas (${ns})</button>
+    <button id="mRev">Revisar las dudosas una a una</button></div>`);
+  $('mCsv').onclick = () => { closeSheet(); exportCsv(); };
+  $('mSent').onclick = () => { closeSheet(); const bk = [...items]; items = items.filter(x => !x.sent); save(); renderAll(); toast('Quitadas las ya enviadas', () => { items = bk; save(); renderAll(); }); };
+  $('mRev').onclick = () => { const it = items.find(x => x.rev); closeSheet(); if (!it) return toast('No hay nada por revisar'); setTimeout(() => openItem(it.k), 260); };
 };
+
 // ---------- copiar para el constructor de mazos ----------
 $('btnSend').onclick = async () => {
   const pend = items.filter(x => !x.sent && x.id);
@@ -517,55 +600,93 @@ $('btnSend').onclick = async () => {
   if (!pend.length) { toast(unk ? `Hay ${unk} sin reconocer: resuélvelas antes de copiar` : 'No hay cartas nuevas que copiar'); return; }
   const data = {v: 'mtgcol1', b: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), items: pend.map(it => {
     const c = cardInfo(it.i), p = unitPrice(it);
-    return {id: c.id, n: c.name, es: c.nameEs || null, s: c.set, cn: c.cn, q: it.qty, f: !!it.foil, l: it.lang, c: it.cond, p: p ?? null, r: !!it.rev};
+    return {id: c.id, n: c.name, es: c.nameEs || null, s: c.set, cn: c.cn, q: it.qty, f: !!it.foil, l: it.lang, c: it.cond, p: p ?? null, r: !!it.rev, lo: it.lote || null};
   })};
   const txt = JSON.stringify(data);
   let ok = false;
   try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
   if (!ok) { $('copyWrap').classList.remove('hidden'); $('copyBox').value = txt; $('copyBox').focus(); $('copyBox').select(); }
-  else $('copyWrap').classList.add('hidden');
   const n = pend.reduce((s, x) => s + x.qty, 0);
   for (const it of pend) it.sent = Date.now();
-  save(); renderList();
+  save(); renderAll();
   toast(`${ok ? 'Copiadas' : 'Listas para copiar'} ${n} cartas. Pégalas en «Mi colección» del constructor${unk ? ` · ${unk} sin reconocer no van` : ''}`,
-    () => { for (const it of pend) delete it.sent; save(); renderList(); });
+    () => { for (const it of pend) delete it.sent; save(); renderAll(); });
 };
-$('btnSentClear').onclick = () => {
-  const backup = items; items = items.filter(x => !x.sent); save(); renderList();
-  toast('Quitadas de la lista las ya enviadas', () => { items = backup; save(); renderList(); });
+$('copyClose').onclick = () => $('copyWrap').classList.add('hidden');
+
+// ---------- lotes ----------
+function renderLotes() {
+  $('lotes').innerHTML = prefs.lotes.length ? prefs.lotes.map((l, i) => `<div><span>📦 ${esc(l)}${prefs.lote === l ? ' <b style="color:var(--acc)">· actual</b>' : ''}</span><button data-use="${i}">Usar</button><button data-del="${i}" aria-label="Borrar lote">×</button></div>`).join('') : '<p class="note">Todavía no hay lotes.</p>';
+  $('lLote').innerHTML = '<option value="">Todos los lotes</option><option value="__none">Sin lote</option>' + prefs.lotes.map(l => `<option>${esc(l)}</option>`).join('');
+  renderQuick();
+}
+$('lotes').onclick = e => {
+  const u = e.target.closest('[data-use]'), d = e.target.closest('[data-del]');
+  if (u) { prefs.lote = prefs.lotes[+u.dataset.use]; savePrefs(); renderLotes(); toast(`Escaneando en «${prefs.lote}»`); }
+  if (d) { const l = prefs.lotes[+d.dataset.del]; prefs.lotes.splice(+d.dataset.del, 1); if (prefs.lote === l) prefs.lote = ''; savePrefs(); renderLotes(); }
 };
-$('btnClear').onclick = () => {
-  if (!items.length) return;
-  const backup = items; items = []; save(); renderList();
-  toast('Lista vaciada', () => { items = backup; save(); renderList(); });
+const addLote = name => { name = name.trim(); if (!name) return; if (!prefs.lotes.includes(name)) prefs.lotes.push(name); prefs.lote = name; savePrefs(); renderLotes(); toast(`Escaneando en «${name}»`); };
+$('addLote').onclick = () => { addLote($('newLote').value); $('newLote').value = ''; };
+$('newLote').addEventListener('keydown', e => { if (e.key === 'Enter') $('addLote').click(); });
+$('btnLote').onclick = () => {
+  openSheet(`<h2 style="font-size:20px">¿En qué lote estás?</h2><p class="note">Las cartas que escanees se guardan con este lote.</p>
+    <div style="display:grid;gap:8px;margin:12px 0"><button data-l="" ${!prefs.lote ? 'class="pri"' : ''}>Sin lote</button>${prefs.lotes.map(l => `<button data-l="${esc(l)}" ${prefs.lote === l ? 'class="pri"' : ''}>📦 ${esc(l)}</button>`).join('')}</div>
+    <div class="search"><input id="nl" placeholder="Nuevo lote (p. ej. Caja 1)" maxlength="30"><button id="nlOk">Crear</button></div>`);
+  $('sheetBody').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { prefs.lote = b.dataset.l; savePrefs(); renderLotes(); closeSheet(); });
+  $('nlOk').onclick = () => { addLote($('nl').value); closeSheet(); };
+  $('nl').addEventListener('keydown', e => { if (e.key === 'Enter') $('nlOk').click(); });
 };
 
+// ---------- ajustes ----------
+$('optCont').checked = prefs.cont; $('optAuto').checked = prefs.auto; $('optSound').checked = prefs.sound; $('defCond').value = prefs.cond;
+$('optCont').onchange = () => { prefs.cont = $('optCont').checked; savePrefs(); renderQuick(); };
+$('optAuto').onchange = () => { prefs.auto = $('optAuto').checked; savePrefs(); };
+$('optSound').onchange = () => { prefs.sound = $('optSound').checked; savePrefs(); };
+$('defCond').onchange = () => { prefs.cond = qs.cond = $('defCond').value; savePrefs(); renderQuick(); };
+function renderDefLang() { $('defLang').innerHTML = LANGS_UI.map(l => `<button data-v="${l}" aria-pressed="${prefs.lang === l}">${langTxt(l)}</button>`).join(''); }
+$('defLang').onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs.lang = qs.lang = b.dataset.v; savePrefs(); renderDefLang(); renderQuick(); };
+$('btnClear').onclick = () => {
+  if (!items.length) return toast('La lista ya está vacía');
+  const bk = items; items = []; save(); renderAll(); toast('Lista vaciada', () => { items = bk; save(); renderAll(); });
+};
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('btnInstall').classList.remove('hidden'); });
+$('btnInstall').onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $('btnInstall').classList.add('hidden'); };
+
+// ---------- avisos ----------
 let toastT;
 function toast(msg, undo) {
   document.querySelector('.toast')?.remove(); clearTimeout(toastT);
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  const t = document.createElement('div'); t.className = 'toast'; const sp = document.createElement('span'); sp.textContent = msg; t.append(sp);
   if (undo) { const b = document.createElement('button'); b.textContent = 'Deshacer'; b.onclick = () => { undo(); t.remove(); }; t.append(b); }
   document.body.append(t); toastT = setTimeout(() => t.remove(), 6000);
 }
 
 // ---------- navegación ----------
-function show(v) {
-  $('scan').classList.toggle('hidden', v !== 'scan'); $('list').classList.toggle('hidden', v !== 'list');
-  $('tabScan').setAttribute('aria-current', v === 'scan'); $('tabList').setAttribute('aria-current', v === 'list');
-  paused = v !== 'scan' || $('btnPause').textContent === 'Seguir';
-  if (v === 'list') renderList();
+let view = 'scan';
+function renderAll(anim) {
+  const n = items.reduce((s, x) => s + x.qty, 0), tot = items.reduce((s, x) => s + (unitPrice(x) || 0) * x.qty, 0);
+  $('cN').textContent = n; $('cE').textContent = eur(tot);
+  $('navN').textContent = n; $('navN').classList.toggle('hidden', !n);
+  renderStrip(anim);
+  if (view === 'list') renderList();
 }
-$('tabScan').onclick = () => show('scan'); $('tabList').onclick = () => show('list');
-$('btnStart').onclick = startCam;
-$('btnShot').onclick = () => { armed = true; lastCap = null; capture(); };
-$('btnPause').onclick = () => { const p = $('btnPause').textContent === 'Pausa'; $('btnPause').textContent = p ? 'Seguir' : 'Pausa'; paused = p; setStatus(p ? 'En pausa' : 'Pon una carta dentro del marco'); };
-let torchOn = false;
-$('btnTorch').onclick = async () => { torchOn = !torchOn; try { await track.applyConstraints({advanced: [{torch: torchOn}]}); } catch (e) { toast('Esta cámara no deja encender la luz'); } };
-addEventListener('resize', () => stream && guideRect());
+function show(v) {
+  view = v;
+  for (const [id, name] of [['vScan', 'scan'], ['vList', 'list'], ['vSet', 'set']]) $(id).classList.toggle('hidden', name !== v);
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
+  if (v === 'list') renderList();
+  if (v === 'scan' && stream) guideRect();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { if (sheetOpen) closeSheet(); show(b.dataset.v); });
 
+// ---------- arranque ----------
+renderQuick(); renderDefLang(); renderLotes();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 loadData().then(() => {
   relink(); save();
-  $('load').classList.add('hidden'); show('scan');
+  $('load').classList.add('hidden'); show('scan'); renderAll();
+  $('dbInfo').textContent = `${DB.cards.length.toLocaleString('es-ES')} impresiones · ${(HASH.length / 2).toLocaleString('es-ES')} ilustraciones · ${new Date(DB.generated_at).toLocaleDateString('es-ES')}`;
   if (!HASH.length) toast('Aún no hay huellas de ilustración: de momento solo lee el código de abajo y el nombre.');
 }).catch(e => { $('loadTxt').textContent = 'No se pudo cargar la base de cartas: ' + e.message; });
 }

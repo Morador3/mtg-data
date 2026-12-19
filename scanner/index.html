@@ -3,171 +3,262 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#0b0d11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Escáner de cartas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e1116;--panel:#171b22;--line:#262c36;--ink:#eef1f5;--mute:#9aa4b2;--acc:#ff7a1a;--ok:#3ecf8e;--warn:#f5c542;--bad:#ff5d5d}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+:root{--bg:#0b0d11;--panel:#161a21;--panel2:#1e232c;--line:#2a313c;--ink:#f1f3f6;--mute:#98a2b0;--acc:#ff8a2a;--ok:#3ecf8e;--warn:#f5c542;--bad:#ff5d5d;--nav:64px;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 button,select,input{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d00;font-weight:600}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1d0e00;font-weight:600}
+button.ghost{background:none;border-color:transparent}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
-h1{font:600 20px/1.1 Outfit,sans-serif;margin:0}
+input,select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+h1,h2,h3{font-family:Outfit,sans-serif;margin:0;line-height:1.1}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
-header h1{flex:1}
-nav{display:flex;gap:6px}
-nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* carga */
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;gap:10px;color:var(--mute)}
+#load h1{color:var(--ink);font-size:28px}
+#load .bar{height:8px;background:var(--panel);border-radius:4px;width:min(320px,80vw);overflow:hidden;margin:6px auto}
+#load .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 
-#load{padding:40px 20px;text-align:center;color:var(--mute)}
-#load .bar{height:8px;background:var(--panel);border-radius:4px;margin:14px auto;max-width:360px;overflow:hidden}
-#load .bar i{display:block;height:100%;width:0;background:var(--acc)}
+/* vistas y barra inferior */
+.view{position:fixed;left:0;right:0;top:0;bottom:calc(var(--nav) + var(--sb));overflow:hidden}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(3,1fr);background:#0f1217;border-top:1px solid var(--line);z-index:20}
+#nav button{background:none;border:0;border-radius:0;display:grid;place-items:center;gap:2px;font-size:12px;color:var(--mute);padding:6px 0;position:relative}
+#nav button svg{width:24px;height:24px}
+#nav button[aria-current=true]{color:var(--acc)}
+#nav .badge{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc);color:#1d0e00;border-radius:99px;font:600 11px Inter;padding:1px 6px}
 
-/* escáner */
-#scan{display:grid;gap:12px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
-.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:0 auto;width:100%}
-.cam video{width:100%;height:100%;object-fit:cover;display:block}
-.guide{position:absolute;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .15s}
+/* cámara a pantalla completa */
+#vScan{background:#000}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guide{position:absolute;border:3px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);transition:border-color .15s,box-shadow .15s;pointer-events:none}
 .guide.steady{border-color:var(--warn)}
-.guide.hit{border-color:var(--ok)}
-.status{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-size:14px;background:rgba(0,0,0,.6);border-radius:10px;padding:6px 10px}
-.camtools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
-.camtools button{background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.25);min-height:40px}
-.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.opts label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
-.opts input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.guide.hit{border-color:var(--ok);box-shadow:0 0 0 2000px rgba(0,0,0,.42),0 0 24px rgba(62,207,142,.8)}
+.focus{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid var(--warn);border-radius:50%;pointer-events:none;animation:fo .7s ease-out forwards}
+@keyframes fo{from{transform:scale(1.4);opacity:1}to{transform:scale(1);opacity:0}}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--st)) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(0,0,0,.65),transparent)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;background:rgba(20,23,29,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:14px;white-space:nowrap}
+.pill b{font-family:Outfit;font-size:16px}
+.top .sp{flex:1}
+.ib{width:44px;padding:0;display:grid;place-items:center}.ib svg{width:22px;height:22px}
+.pill[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d0e00}
+#btnLote span{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.status{position:absolute;left:50%;transform:translateX(-50%);bottom:252px;max-width:90%;text-align:center;font-size:14px;padding:6px 14px;border-radius:99px;background:rgba(0,0,0,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick{position:absolute;left:0;right:0;bottom:190px;display:flex;justify-content:center;gap:8px;padding:0 10px}
+.shutterRow{position:absolute;left:0;right:0;bottom:112px;display:flex;align-items:center;justify-content:center;gap:28px}
+.shutter{width:72px;height:72px;border-radius:50%;padding:0;background:rgba(255,255,255,.15);border:4px solid #fff;display:grid;place-items:center}
+.shutter i{display:block;width:54px;height:54px;border-radius:50%;background:#fff;transition:transform .1s}
+.shutter:active i{transform:scale(.88)}
+.shutter.auto i{background:var(--acc)}
+.side{width:64px;font-size:11px;color:var(--mute);text-align:center;line-height:1.2;padding:0}
+.side b{display:block;font-size:14px;color:var(--ink)}
+.strip{position:absolute;left:0;right:0;bottom:0;height:104px;padding:8px 10px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;background:linear-gradient(transparent,rgba(0,0,0,.8) 30%)}
+.strip:empty::after{content:"Las cartas que escanees aparecerán aquí";color:var(--mute);font-size:13px;margin:auto}
+.sc{flex:none;width:208px;height:86px;scroll-snap-align:start;display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:center;background:rgba(22,26,33,.92);border:1px solid var(--line);border-radius:12px;padding:6px;touch-action:pan-x;transition:transform .2s,opacity .2s;position:relative;text-align:left}
+.sc img{width:58px;height:74px;object-fit:cover;border-radius:5px;background:var(--panel2)}
+.sc>span{display:grid;gap:1px;min-width:0}.sc .n{font-weight:600;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc .m{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .p{font:600 15px Outfit}
+.sc.rev{border-color:var(--warn)}.sc.new{animation:pop .35s ease-out}
+@keyframes pop{from{transform:translateY(20px) scale(.9);opacity:0}}
+.sc .tg{position:absolute;top:4px;right:6px;font-size:11px;color:var(--warn)}
+.si{height:.95em;width:auto;vertical-align:-1px;margin-right:4px;filter:invert(1)}
+.start{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;padding:24px;background:radial-gradient(circle at 50% 40%,#1b2029,#0b0d11)}
+.start h2{font-size:26px}.start p{color:var(--mute);margin:0}
+.start button{min-height:56px;font-size:18px;border-radius:16px}
 
-.result{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
-.result img{width:96px;border-radius:6px;display:block}
-.result h2{font:600 18px/1.15 Outfit,sans-serif;margin:0 0 4px}
-.result .meta{color:var(--mute);font-size:14px}
-.result .price{font:600 22px Outfit,sans-serif;margin:6px 0}
-.cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
-.cal p{margin:0;color:var(--mute);font-size:14px}
-.cal label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
-.cal input[type=range]{min-height:44px;padding:0;accent-color:var(--acc);background:none;border:0}
-.cal .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cal .acts span{flex:1;font-size:13px;color:var(--mute)}
-.si{height:1em;width:auto;vertical-align:-2px;margin-right:4px;filter:invert(1)}
-.result .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink);margin-right:4px}
-.tag.ok{background:rgba(62,207,142,.18);color:var(--ok)}.tag.warn{background:rgba(245,197,66,.18);color:var(--warn)}
+/* calibración */
+.cal{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(22,26,33,.96);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px;z-index:5}
+.cal h3{font-size:18px}.cal p{margin:0;color:var(--mute);font-size:14px}
+.cal label{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:14px}
+.cal input[type=range]{min-height:40px;padding:0;accent-color:var(--acc);background:none;border:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts .sp{flex:1}
 
-.picker{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
-.picker p{margin:0 0 10px;color:var(--mute);font-size:14px}
-.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.choices button{display:grid;gap:4px;padding:6px;height:auto;text-align:left;font-size:12px;line-height:1.25}
-.choices img{width:100%;border-radius:5px;display:block;aspect-ratio:63/88;object-fit:cover;background:var(--line)}
-.search{display:flex;gap:8px;margin-top:10px}
-.search input{flex:1}
+/* hoja inferior */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+#veil.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:86vh;background:var(--panel);border-radius:20px 20px 0 0;border-top:1px solid var(--line);z-index:31;transform:translateY(105%);transition:transform .25s ease;padding:8px 16px calc(16px + var(--sb));display:flex;flex-direction:column}
+#sheet.on{transform:none}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px;flex:none}
+#sheetBody{overflow-y:auto;min-height:0}
+.det{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:12px}
+.det img{width:110px;border-radius:7px;display:block}
+.det h2{font-size:21px;margin-bottom:4px}.det .m{color:var(--mute);font-size:14px}.det .p{font:600 24px Outfit;margin-top:6px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.fields>label,.fields>div{display:grid;gap:4px;font-size:13px;color:var(--mute);align-content:start}
+.step{display:flex!important;align-items:center;gap:8px}.step button{width:44px;padding:0;font-size:20px}.step b{min-width:28px;text-align:center;font:600 20px Outfit;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:38px;padding:0 12px;border-radius:99px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d0e00;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.choices button{display:grid;gap:3px;padding:6px;height:auto;text-align:left;font-size:12px;line-height:1.25}
+.choices img{width:100%;border-radius:5px;display:block;aspect-ratio:63/88;object-fit:cover;background:var(--panel2)}
+.search{display:flex;gap:8px;margin:10px 0}.search input{flex:1}
+.note{color:var(--mute);font-size:14px;margin:6px 0}
 
 /* lista */
-#list{padding:12px 12px calc(12px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
-.sum{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;margin:4px 0 12px}
-.sum b{font:600 28px Outfit,sans-serif}
-.sum span{color:var(--mute);font-size:14px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.rows{display:grid;gap:8px}
-.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
-.row img{width:44px;border-radius:4px;display:block}
+#vList{display:flex;flex-direction:column}
+.lhead{padding:calc(12px + var(--st)) 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px;background:var(--bg)}
+.lsum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.lsum b{font:600 28px Outfit}.lsum span{color:var(--mute);font-size:14px}
+.lbar{display:flex;gap:8px}.lbar input{flex:1}
+.lfil{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.lfil button,.lfil select{flex:none;min-height:36px;border-radius:99px;font-size:13.5px;padding:0 12px}
+.lfil button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rows{flex:1;padding:10px 12px 110px}
+.grp{font:600 13px Inter;color:var(--mute);margin:14px 2px 6px;display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.row .ck{display:none;width:24px;height:24px;min-height:0;accent-color:var(--acc)}.sel .row{grid-template-columns:24px 44px minmax(0,1fr) auto}.sel .row .ck{display:block}
+.row img{width:44px;border-radius:4px;display:block;background:var(--panel2);aspect-ratio:63/88;object-fit:cover}
 .row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .m{color:var(--mute);font-size:13px}
-.row .p{text-align:right;font:600 16px Outfit,sans-serif}
-.row .p small{display:block;font:400 12px Inter;color:var(--mute)}
-.row.hi{border-color:var(--acc)}.row.rev{border-color:var(--warn)}.row.sent{opacity:.5}
-#copyBox{width:100%;min-height:90px;margin:8px 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.3 monospace}
+.row .m{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{display:grid;justify-items:end;gap:4px}
+.row .p{font:600 16px Outfit}
+.row .q{display:flex;align-items:center;gap:2px}.row .q button{min-height:32px;width:32px;padding:0;border-radius:8px}.row .q b{min-width:22px;text-align:center}
+.row.rev{border-color:var(--warn)}.row.sent{opacity:.5}
 .empty{color:var(--mute);text-align:center;padding:40px 10px}
+.fab{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;z-index:3}
+.fab button{flex:1;min-height:52px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(420px,92vw)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-dialog label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-dialog .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.toast{width:max-content;max-width:90vw;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;display:flex;gap:12px;align-items:center;z-index:9}
-.toast button{min-height:36px;background:transparent;color:var(--acc);border:0;font-weight:600}
+/* ajustes */
+#vSet{padding:calc(14px + var(--st)) 16px 30px}
+#vSet h1{font-size:28px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-bottom:14px}
+.card h3{font:600 13px Inter;color:var(--mute);margin:12px 0 4px}
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt .t{flex:1}.opt .t small{display:block;color:var(--mute);font-size:13px}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;min-height:0;padding:0;border:0;flex:none;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:var(--acc)}.sw:checked::after{left:23px}
+.lotes{display:grid;gap:6px;padding:8px 0}
+.lotes div{display:flex;gap:8px;align-items:center}.lotes span{flex:1}
+
+#copyWrap textarea{width:100%;min-height:90px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.3 monospace}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + var(--sb) + 14px);transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:500;display:flex;gap:12px;align-items:center;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.toast span{flex:1}.toast button{flex:none;min-height:34px;background:transparent;color:#c25400;border:0;font-weight:700;padding:0 4px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Escáner de cartas</h1>
-  <nav>
-    <button id="tabScan" aria-current="true">Escanear</button>
-    <button id="tabList" aria-current="false">Mi lista <span id="count">0</span></button>
-  </nav>
-</header>
-
 <section id="load">
+  <h1>Escáner de cartas</h1>
   <p id="loadTxt">Cargando la base de cartas…</p>
   <div class="bar"><i id="loadBar"></i></div>
-  <p style="font-size:13px">La primera vez descarga unos 5 MB. Después queda en caché.</p>
+  <p style="font-size:13px">La primera vez descarga unos 5 MB. Después queda guardada en el móvil.</p>
 </section>
 
-<main id="scan" class="hidden">
-  <div class="cam" id="cam">
-    <video id="video" playsinline muted autoplay></video>
-    <div class="guide" id="guide"></div>
-    <div class="camtools">
-      <button id="btnTorch" class="hidden" aria-label="Linterna">Luz</button>
-      <button id="btnCal">Marco</button>
-      <button id="btnPause">Pausa</button>
-    </div>
-    <div class="status" id="status">Pulsa «Activar cámara»</div>
+<!-- ESCANEAR -->
+<main id="vScan" class="view hidden">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="guide" id="guide"></div>
+  <div class="top">
+    <span class="pill" id="counter"><b id="cN">0</b> cartas · <b id="cE">0 €</b></span>
+    <span class="sp"></span>
+    <button class="pill" id="btnLote" aria-label="Lote actual">📦 <span id="loteName">Sin lote</span></button>
+    <button class="pill ib hidden" id="btnTorch" aria-label="Linterna" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2h8l-2 6v12a2 2 0 0 1-4 0V8z"/></svg></button>
+    <button class="pill ib" id="btnPause" aria-label="Pausar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
   </div>
+  <div class="status" id="status">Pon una carta dentro del marco</div>
+  <div class="quick">
+    <button class="pill" id="qFoil" aria-pressed="false">✦ Foil</button>
+    <button class="pill" id="qLang">ES</button>
+    <button class="pill" id="qCond">NM</button>
+  </div>
+  <div class="shutterRow">
+    <div class="side"><b id="modeTxt">Auto</b>captura</div>
+    <button class="shutter" id="btnShot" aria-label="Capturar ahora"><i></i></button>
+    <button class="side ghost" id="btnUndo" aria-label="Deshacer la última"><b>↶</b>deshacer</button>
+  </div>
+  <div class="strip" id="strip"></div>
   <div class="cal hidden" id="cal">
-    <p>Ajusta el marco para que coincida con el borde de la carta tal como la ve la cámara en tu soporte. Se queda guardado.</p>
+    <h3 id="calT">Calibrar el marco</h3>
+    <p id="calP">Pon una carta en tu soporte y mueve los controles hasta que el marco coincida con el borde de la carta.</p>
     <label>Tamaño <input type="range" id="calSize" min="30" max="98" step="1"></label>
     <label>Horizontal <input type="range" id="calX" min="-30" max="30" step="1"></label>
     <label>Vertical <input type="range" id="calY" min="-30" max="30" step="1"></label>
-    <div class="acts"><span id="calVal"></span><button id="calReset">Restablecer</button><button class="pri" id="calOk">Listo</button></div>
+    <div class="acts"><button id="calReset">Restablecer</button><span class="sp"></span><button class="pri" id="calOk">Listo</button></div>
   </div>
-  <div class="opts">
+  <div class="start" id="start">
+    <h2>Listo para escanear</h2>
+    <p>Pon una carta dentro del marco y déjala quieta un segundo: se captura sola.</p>
     <button class="pri" id="btnStart">Activar cámara</button>
-    <button id="btnShot">Capturar ya</button>
-    <label><input type="checkbox" id="optFoil"> Foil</label>
-    <label>Idioma <select id="optLang"><option value="es">ES</option><option value="en">EN</option><option value="otro">Otro</option></select></label>
-    <label>Estado <select id="optCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></label>
-    <label><input type="checkbox" id="optAuto" checked> Preguntar si no está seguro</label>
-    <label><input type="checkbox" id="optCont"> Manos libres</label>
-    <label><input type="checkbox" id="optSound" checked> Sonido</label>
-  </div>
-  <div id="result"></div>
-  <div class="picker" id="picker">
-    <p>¿No la reconoce? Búscala por nombre.</p>
-    <div class="search"><input id="q" placeholder="Nombre de la carta (español o inglés)" autocomplete="off"><button id="btnQ">Buscar</button></div>
-    <div class="choices" id="qres" style="margin-top:10px"></div>
   </div>
 </main>
 
-<main id="list" class="hidden">
-  <div class="sum"><b id="total">0,00 €</b><span id="sumTxt"></span></div>
-  <div class="tools">
-    <label class="opts" style="color:var(--mute);font-size:14px">Destacar desde <input id="minEur" type="number" inputmode="decimal" step="0.5" value="1" style="width:80px"> €</label>
-    <select id="sort"><option value="new">Más recientes</option><option value="eur">Más caras</option><option value="name">Nombre</option></select>
-    <button id="btnSend" class="pri">Copiar para el constructor</button>
-    <button id="btnCsv">Exportar CSV</button>
-    <button id="btnSentClear" class="hidden">Quitar las ya enviadas</button>
-    <button id="btnClear">Vaciar lista</button>
-    <label class="opts" style="color:var(--mute);font-size:14px"><input type="checkbox" id="onlyRev" style="width:22px;height:22px;min-height:0;accent-color:var(--acc)"> Solo por revisar <b id="revInfo" style="color:var(--warn)"></b></label>
+<!-- LISTA -->
+<main id="vList" class="view hidden">
+  <div class="lhead">
+    <div class="lsum"><b id="total">0,00 €</b><span id="sumTxt"></span></div>
+    <div class="lbar"><input id="lq" type="search" placeholder="Buscar por nombre o edición" autocomplete="off"><button id="btnSel">Seleccionar</button></div>
+    <div class="lfil">
+      <select id="lgroup" aria-label="Agrupar"><option value="">Sin agrupar</option><option value="set">Por edición</option><option value="lote">Por lote</option><option value="eur">Por precio</option></select>
+      <select id="lsort" aria-label="Ordenar"><option value="new">Recientes</option><option value="eur">Más caras</option><option value="name">Nombre</option></select>
+      <button data-f="rev" aria-pressed="false">Por revisar <span id="revN"></span></button>
+      <button data-f="new" aria-pressed="false">Sin enviar</button>
+      <select id="lLote" aria-label="Lote"><option value="">Todos los lotes</option></select>
+    </div>
   </div>
-  <div id="copyWrap" class="hidden"><p style="color:var(--mute);font-size:14px;margin:0">No se ha podido copiar solo. Mantén pulsado el texto, «Seleccionar todo» y «Copiar»:</p><textarea id="copyBox" readonly></textarea></div>
-  <div class="rows" id="rows"></div>
+  <div class="scroll" id="rows"></div>
+  <div id="copyWrap" class="hidden" style="position:absolute;left:12px;right:12px;bottom:76px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:4">
+    <p class="note" style="margin-top:0">No se ha podido copiar solo. Mantén pulsado el texto, «Seleccionar todo» y «Copiar»:</p><textarea id="copyBox" readonly></textarea>
+    <button id="copyClose">Cerrar</button>
+  </div>
+  <div class="fab" id="fabMain"><button class="pri" id="btnSend">Copiar para el constructor</button><button id="btnMore" style="flex:0 0 56px" aria-label="Más opciones">⋯</button></div>
+  <div class="fab hidden" id="fabSel"><button id="selAll">Todas</button><button class="pri" id="selDel" style="background:var(--bad);border-color:var(--bad)">Borrar</button><button id="selNo">Cancelar</button></div>
 </main>
 
-<dialog id="dlg">
-  <h1 id="dlgTitle"></h1>
-  <div class="grid">
-    <label>Cantidad <input id="dQty" type="number" min="1" inputmode="numeric"></label>
-    <label>Estado <select id="dCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></label>
-    <label>Idioma <select id="dLang"><option value="es">ES</option><option value="en">EN</option><option value="otro">Otro</option></select></label>
-    <label>Foil <select id="dFoil"><option value="0">No</option><option value="1">Sí</option></select></label>
+<!-- AJUSTES -->
+<main id="vSet" class="view scroll hidden">
+  <h1>Ajustes</h1>
+  <div class="card">
+    <h3>Escaneo</h3>
+    <label class="opt"><span class="t">Manos libres<small>Guarda todas sin preguntar; las dudosas quedan para revisar</small></span><input type="checkbox" class="sw" id="optCont"></label>
+    <label class="opt"><span class="t">Preguntar si no está seguro<small>Solo sin manos libres</small></span><input type="checkbox" class="sw" id="optAuto"></label>
+    <label class="opt"><span class="t">Sonido</span><input type="checkbox" class="sw" id="optSound"></label>
+    <button class="opt ghost" id="btnCal" style="width:100%;text-align:left;border-radius:0;padding:0"><span class="t">Calibrar el marco<small id="calInfo"></small></span>›</button>
   </div>
-  <div class="acts"><button id="dDel">Borrar</button><button id="dOtra">Cambiar versión</button><button class="pri" id="dOk">Guardar</button></div>
-</dialog>
+  <div class="card">
+    <h3>Por defecto</h3>
+    <div class="opt"><span class="t">Idioma</span><div class="seg" id="defLang"></div></div>
+    <div class="opt"><span class="t">Estado</span><select id="defCond"><option>NM</option><option>EX</option><option>GD</option><option>LP</option><option>PL</option><option>PO</option></select></div>
+  </div>
+  <div class="card">
+    <h3>Lotes</h3>
+    <p class="note">Ponle nombre a cada caja o carpeta que escanees («Caja 1», «Carpeta rojas»…). Cada carta guarda su lote para que luego la encuentres.</p>
+    <div class="lotes" id="lotes"></div>
+    <div class="search"><input id="newLote" placeholder="Nuevo lote" maxlength="30"><button id="addLote">Añadir</button></div>
+  </div>
+  <div class="card">
+    <h3>App</h3>
+    <button class="opt ghost hidden" id="btnInstall" style="width:100%;text-align:left;border-radius:0;padding:0"><span class="t">Instalar en el móvil<small>Icono propio y pantalla completa</small></span>›</button>
+    <div class="opt"><span class="t">Base de cartas<small id="dbInfo"></small></span></div>
+    <button class="opt ghost" id="btnClear" style="width:100%;text-align:left;border-radius:0;padding:0;color:var(--bad)"><span class="t">Vaciar la lista</span></button>
+  </div>
+</main>
+
+<nav id="nav">
+  <button data-v="scan" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>Escanear</button>
+  <button data-v="list" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista<span class="badge hidden" id="navN">0</span></button>
+  <button data-v="set" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
+</nav>
+
+<div id="veil"></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="app.js" defer></script>
