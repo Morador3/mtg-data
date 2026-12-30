@@ -9349,3 +9349,14 @@ orgg_Trained_Orgg_7ed	https://cards.scryfall.io/large/front/1/4/14a83031-8b57-41
 orgg_Trained_Orgg_s99	https://cards.scryfall.io/large/front/4/2/425540b0-c826-4814-b0df-032264b1c237.jpg?1783946025
 orgg_Butcher_Orgg_ons	https://cards.scryfall.io/large/front/7/f/7f2a29cf-4b2e-44c0-af73-512d6fed0dae.jpg?1783945058
 orgg_Soulgorger_Orgg_jud	https://cards.scryfall.io/large/front/8/a/8aef55b8-5813-4aff-a35d-4b3cbd4a9ffb.jpg?1783945115
+f354c510-0015-4e87-bed0-0e2eed710ef9	https://cards.scryfall.io/large/front/f/3/f354c510-0015-4e87-bed0-0e2eed710ef9.jpg?1794380090
+051818ad-92d1-497a-9033-1dd5f61b8c6c	https://cards.scryfall.io/large/front/0/5/051818ad-92d1-497a-9033-1dd5f61b8c6c.jpg?1782980018
+7bc9c605-00be-4887-b510-b60fefc95012	https://cards.scryfall.io/large/front/7/b/7bc9c605-00be-4887-b510-b60fefc95012.jpg?1782999703
+3cb2b5ec-4862-4e19-8288-262643e85922	https://cards.scryfall.io/large/front/3/c/3cb2b5ec-4862-4e19-8288-262643e85922.jpg?1782917747
+17025cde-28a1-4a38-ad5a-1ead518d77af	https://cards.scryfall.io/large/front/1/7/17025cde-28a1-4a38-ad5a-1ead518d77af.jpg?1783946906
+7f736379-1fe8-43b8-b749-f1e9baef96a6	https://cards.scryfall.io/large/front/7/f/7f736379-1fe8-43b8-b749-f1e9baef96a6.jpg?1783946903
+a9db0da6-7789-4094-9c73-8b192380f8f4	https://cards.scryfall.io/large/front/a/9/a9db0da6-7789-4094-9c73-8b192380f8f4.jpg?1782780154
+51e73c28-bf82-413e-bec2-adbb52fa6993	https://cards.scryfall.io/large/front/5/1/51e73c28-bf82-413e-bec2-adbb52fa6993.jpg?1783941833
+367edbdb-cce8-4372-8e63-7a3e142f1078	https://cards.scryfall.io/large/front/3/6/367edbdb-cce8-4372-8e63-7a3e142f1078.jpg?1783909973
+8c9b9aa1-9e51-4d91-a54d-6ea894dd5a2b	https://cards.scryfall.io/large/front/8/c/8c9b9aa1-9e51-4d91-a54d-6ea894dd5a2b.jpg?1783908877
+e71394f8-3038-4cad-adea-a704f004777f	https://cards.scryfall.io/large/front/e/7/e71394f8-3038-4cad-adea-a704f004777f.jpg?1783947485
